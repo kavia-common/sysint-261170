@@ -86,6 +86,9 @@ CB_RETRY_COUNT=1
 FILENAME="/tmp/xconf_response_thunder.txt"
 ## File to save http code and curl progress
 HTTP_CODE="/tmp/xconf_httpcode_thunder.txt"
+## Red State file
+stateRedSprtFile="/lib/rdk/stateRedRecovery.sh"
+redflagset=0
 
 CURL_PROGRESS="/tmp/xconf_curl_progress_thunder"
 
@@ -122,6 +125,28 @@ CB_BLOCK_FILENAME="/tmp/.lastcodebigfail_cdl_thunder"
 
 EnableOCSPStapling="/tmp/.EnableOCSPStapling"
 EnableOCSP="/tmp/.EnableOCSPCA"
+
+DEVXCONF_URL=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Sysint.XconfDEVUrl 2>&1)
+if [ -z "$DEVXCONF_URL" ]; then
+    DEVXCONF_URL="https://ccpxcb-dt-a001-q.dt.ccp.cable.comcast.com:8095/xconf/swu/stb"
+fi
+
+XCONF_URL=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Sysint.XconfUrl 2>&1)
+if [ -z "$XCONF_URL" ]; then
+    XCONF_URL="xconf.xcal.tv"
+fi
+
+#isStateRedSupported; check if state red supported
+isStateRedSupported()
+{
+    stateRedSupport=0
+    if [ -f $stateRedSprtFile ]; then
+        stateRedSupport=1
+    else
+        stateRedSupport=0
+    fi
+    return $stateRedSupport
+}
 
 if [ "$WHOAMI_SUPPORT" == "true" ]; then
     osClass=$(tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.OsClass 2>&1)
@@ -292,6 +317,111 @@ updateDownloadUrl()
     fi
 }
 
+## get Server URL
+getServURL()
+{
+    buildType=$(getBuildType)
+
+    if [ $redflagset -eq 1 ]; then
+        if [ -f $PERSISTENT_PATH/stateredrecovry.conf ] && [ $buildType != "prod" ] ; then
+            urlString=`grep -v '^[[:space:]]*#' $PERSISTENT_PATH/stateredrecovry.conf`
+            if [ $? -ne 0 ]; then
+                urlString=""
+            else
+                echo $urlString
+                return
+            fi
+        fi
+        CLOUD_URL=`tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.XconfRecoveryUrl 2>&1 > /dev/null`
+        echo $CLOUD_URL
+        return
+    fi
+    if [ -f $PERSISTENT_PATH/swupdate.conf ] && [ $buildType != "prod" ] ; then
+        urlString=`grep -v '^[[:space:]]*#' $PERSISTENT_PATH/swupdate.conf`
+        if [ $? -ne 0 ]; then
+            urlString=""
+        else
+            echo $urlString
+            return
+        fi
+    fi
+
+    urlString=`tr181 -D Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.FWUpdate.AutoExcluded.XconfUrl 2>&1 > /dev/null`
+    if [ "$urlString" ] && [ $buildType != "prod" ] ; then
+        CLOUD_URL=$urlString
+    else
+        case $buildType in
+        "qa" )
+            # QA server URL
+            CLOUD_URL="$DEVXCONF_URL";;
+        * )
+            CLOUD_URL="https://${XCONF_URL}/xconf/swu/stb/";;   # Pdn server URL
+        esac
+
+        urlString=$(tr181Set Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.XconfUrl 2>&1 > /dev/null)
+        if [ "$urlString" ]; then
+            CLOUD_URL="$urlString/xconf/swu/stb"
+        fi
+    fi
+
+    echo $CLOUD_URL
+}
+
+checkAndPopulateStateRedDetails()
+{
+    curlReturnValue=$2
+    isStateRedSupported
+    stateSupported=$?
+    if [ $stateSupported -eq 0 ]; then
+        echo "checkAndPopulateStateRedDetails: stateRed !!!"
+        redflagset=0
+        return
+    fi
+    CLOUD_URL=$(getServURL)
+    echo " Cloud red state URL $CLOUD_URL"
+    echo " curlReturnValue: $curlReturnValue"
+    #Enter state red on ssl or cert errors
+    case $curlReturnValue in
+    35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
+        echo "checkAndPopulateStateRedDetails: Curl SSL/TLS error ($curlReturnValue). Populate FILENAME with stateRed details!!!"
+        if [ -f /etc/ssl/certs/statered.pem ]; then
+            if [ ! -f /usr/bin/GetConfigFile ]; then
+                echo "Error: State Red GetConfigFile Not Found"
+                redflagset=0
+                exit 127
+            fi
+            ID="/tmp/stateredidx"
+            if [ ! -f $ID ]; then
+                GetConfigFile $ID
+            fi
+            if [ -f $ID ]; then
+                if [ "$1" == "XCONF" ]; then
+                    CURL_CMD="curl -vv $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
+                else
+                    echo "Error: State Red Valid [$1] Configuation value not passed"
+                fi
+                if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
+                    CURL_CMD="$CURL_CMD --cert-status"
+                fi
+                echo "State Red Recovery CURL_CMD: [$CURL_CMD]"
+                eval $CURL_CMD > $HTTP_CODE
+                TLSRet=$?
+            else
+                echo "Error: State Red Recovery config not found"
+                redflagset=0
+                exit 127
+            fi
+        else
+            echo "Error: State Red Recovery, cert not found"
+            redflagset=0
+            exit 127
+        fi
+        redflagset=0
+        exit 1
+        ;;
+   esac
+}
+
 sendTLSCodebigRequest()
 {
     TLSRet=1
@@ -324,6 +454,9 @@ sendTLSCodebigRequest()
     35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
         tlsLog "CERTERR, ACDL, $TLSRet, $FQDN"
         t2ValNotify "certerr_split" "ACDL, $TLSRet, $FQDN"
+        echo "HTTPS $TLS failed to connect to Codebig $1 server with curl error code $TLSRet" >> $LOG_PATH/tlsError.log
+	redflagset=1
+	checkAndPopulateStateRedDetails "XCONF" $TLSRet
     ;;
     esac
     echo "Curl return code : $TLSRet"
@@ -373,46 +506,12 @@ sendTLSRequest()
     35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
         tlsLog "CERTERR, ACDL, $TLSRet, $FQDN"
         t2ValNotify "certerr_split" "ACDL, $TLSRet, $FQDN"
+        echo "HTTPS $TLS failed to connect to $1 server with curl error code $TLSRet" >> $LOG_PATH/tlsError.log
+	redflagset=1
+	checkAndPopulateStateRedDetails "XCONF" $TLSRet
     ;;
     esac
     echo "Curl return code : $TLSRet"
-}
-
-
-## get Server URL
-getServURL()
-{
-    buildType=$(getBuildType)
-
-    if [ -f $PERSISTENT_PATH/swupdate.conf ] && [ $buildType != "prod" ] ; then
-        urlString=`grep -v '^[[:space:]]*#' $PERSISTENT_PATH/swupdate.conf`
-        if [ $? -ne 0 ]; then
-            urlString=""
-        else
-            echo $urlString
-            return
-        fi
-    fi
-
-    urlString=`tr181 -D Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.FWUpdate.AutoExcluded.XconfUrl 2>&1 > /dev/null`
-    if [ "$urlString" ] && [ $buildType != "prod" ] ; then
-        CLOUD_URL=$urlString
-    else
-        case $buildType in
-        "qa" )
-            # QA server URL
-            CLOUD_URL="https://ccpxcb-dt-a001-q.dt.ccp.cable.comcast.com:8095/xconf/swu/stb/";;
-        * )
-            CLOUD_URL="https://xconf.xcal.tv/xconf/swu/stb/";;   # Pdn server URL
-        esac
-
-        urlString=$(tr181Set Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.XconfUrl 2>&1 > /dev/null)
-        if [ "$urlString" ]; then
-            CLOUD_URL="$urlString/xconf/swu/stb"
-        fi
-    fi
-
-    echo $CLOUD_URL
 }
 
 getRequestType()

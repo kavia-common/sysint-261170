@@ -893,7 +893,7 @@ sendTLSRequest()
             fi
             if [ -f $ID ]; then
                 if [ "$1" == "XCONF" ]; then
-                    CURL_CMD="curl -vv $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
+                    CURL_CMD="curl $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
                     stateRedlog "State Red Recovery CURL_CMD: [$CURL_CMD]"
                     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                         CURL_CMD="$CURL_CMD --cert-status"
@@ -907,7 +907,7 @@ sendTLSRequest()
                     swupdateLog "Curl Connected to $FQDN ($server_ip) port $port_num"
                     swupdateLog "Curl return code : $TLSRet, http code: $http_code"
 		elif  [ "$1" == "DIR" ]; then
-                    CURL_CMD="curl -vv --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
+                    CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
 
                     FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
                     stateRedlog "State Red Recovery CURL_CMD: [$FULL_IMG_CURL_CMD]"
@@ -917,7 +917,14 @@ sendTLSRequest()
 		    if [ -n "${UPGRADE_FILE}" ] && (ls ${UPGRADE_FILE}*); then
                         rm -rf ${UPGRADE_FILE}*
                     fi
-                    eval $FULL_IMG_CURL_CMD > $CURL_INFO
+                    if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
+                        eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS &
+                        echo "$!" > $CURL_PID_FILE
+                        CurlPid=`cat $CURL_PID_FILE`
+                        wait $CurlPid
+                    else
+                        eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS
+                    fi
 
                     TLSRet=$?
                     FQDN=`echo "$imageHTTPURL" | awk -F/ '{print $3}'`
@@ -947,7 +954,14 @@ sendTLSRequest()
 			if [ -n "${UPGRADE_FILE}" ] && (ls ${UPGRADE_FILE}*); then
                             rm -rf ${UPGRADE_FILE}*
                         fi
-                        eval $FULL_IMG_CURL_CMD > $CURL_INFO
+                        if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
+                            eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS &
+                            echo "$!" > $CURL_PID_FILE
+                            CurlPid=`cat $CURL_PID_FILE`
+                            wait $CurlPid
+                        else
+                            eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS
+                        fi
 		    fi
                     TLSRet=$?
                     FQDN=`echo "$imageHTTPURL" | awk -F/ '{print $3}'`
@@ -1022,7 +1036,7 @@ sendTLSRequest()
         fi
     elif [ "$1" == "DIR" ]; then
         swupdateLog "Attempting Direct connection to CDN server"
-        CURL_CMD="curl -vv --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
+        CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
         FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
         if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
            eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS &
