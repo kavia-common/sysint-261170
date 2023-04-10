@@ -24,7 +24,6 @@ After=securemount.service
 DefaultDependencies=no
 
 [Path]
-PathExistsGlob=/opt/secure/minidumps/*.dmp*
 PathChanged=/opt/secure/minidumps/
 Unit=minidump-secure-upload.service
 

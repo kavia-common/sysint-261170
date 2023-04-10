@@ -22,7 +22,7 @@ Description=NTP Server Time Sync Event
 OnFailure=path-fail-notifier@%n.service
 
 [Path]
-PathExists=/tmp/clock-event
+PathChanged=/tmp/clock-event
 Unit=ntp-event.service
 
 [Install]

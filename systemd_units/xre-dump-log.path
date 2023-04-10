@@ -21,7 +21,7 @@
 Description=Dumplog service
 
 [Path]
-PathExists=/opt/lxc_service_disabled
+PathChanged=/opt/lxc_service_disabled
 Unit=xre-dump-log.timer
 
 [Install]
