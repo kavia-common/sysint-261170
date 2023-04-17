@@ -818,11 +818,8 @@ sendTLSCodebigRequest()
         else
            CURL_CMD="curl $TLS --connect-timeout $CURL_TLS_TIMEOUT  -w '%{http_code} %{remote_ip} %{remote_port}\n' -o \"$FILENAME\" \"$CB_SIGNED_REQUEST\" -m 10"
         fi
-        if [ "$BUILD_TYPE" != "prod" ]; then
-            swupdateLog "CURL_CMD: $CURL_CMD"
-        else
-            swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
-        fi
+        swupdateLog "CURL_CMD: `echo "$CURL_CMD" | sed -e "s|oauth_consumer_key=[^,|&]*|oauth_consumer_key<masked>|g" -e "s|oauth_nonce=[^,|&]*|oauth_nonce<masked>|g" -e "s|oauth_signature=[^'|&]*|oauth_signature<masked>|g"`"
+        swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
         eval $CURL_CMD > $CURL_INFO
         TLSRet=$?
         FQDN=`echo "$CB_SIGNED_REQUEST"|awk -F/ '{print $3}'`
@@ -862,11 +859,8 @@ sendTLSCodebigRequest()
               CURL_CMD="curl $TLS --connect-timeout $CURL_TLS_TIMEOUT  -H '$2' -w '%{http_code} %{remote_ip} %{remote_port}\n' -fgLo $DIFW_PATH/$UPGRADE_FILE '$serverUrl' > $CURL_INFO"
            fi
         fi
-        if [ "$BUILD_TYPE" != "prod" ]; then
-            swupdateLog "CURL_CMD: $CURL_CMD"
-        else
-            swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
-        fi
+        swupdateLog "CURL_CMD: `echo "$CURL_CMD" |  sed -e "s|oauth_consumer_key=[^,|&]*|oauth_consumer_key<masked>|g" -e "s|oauth_nonce=[^,|&]*|oauth_nonce<masked>|g" -e "s|oauth_signature=[^'|&]*|oauth_signature<masked>|g"`"
+        swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
         if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ]  || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
             eval $CURL_CMD &> $CURL_PROGRESS &
             echo "$!" > $CURL_PID_FILE
@@ -1024,11 +1018,8 @@ sendTLSRequest()
            CURL_CMD="$CURL_CMD --cert-status"
         fi
 
-        if [ "$BUILD_TYPE" != "prod" ]; then
-           swupdateLog "CURL_CMD: `echo "$CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
-        else 
-           swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
-        fi
+        swupdateLog "CURL_CMD: `echo "$CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
+        swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
         eval $CURL_CMD > $CURL_INFO
         TLSRet=$?
         FQDN=`echo "$CLOUD_URL" | awk -F/ '{print $3}'`
@@ -1098,11 +1089,8 @@ sendTLSRequest()
         # store the original curl command to trigger full image download
         FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
         swupdateLog "CURL_CMD: `echo "$FULL_IMG_CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
-        if [ "$BUILD_TYPE" != "prod" ]; then
-           swupdateLog "CURL_CMD: `echo "$FULL_IMG_CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
-        else
-           swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
-        fi
+        swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
+
 	if [ "x$PDRI_UPGRADE" != "xpdri" ]; then
             # Deleting all file start with MODEL_NUM other than $UPGRADE_FILE and ChunkFile
 	    ls | grep -Ev "^$UPGRADE_FILE|^$chunkFile"  | grep -i $MODEL_NUM | xargs rm -rf
