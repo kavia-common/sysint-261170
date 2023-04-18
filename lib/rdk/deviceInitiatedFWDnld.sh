@@ -359,7 +359,7 @@ if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "$DEVICE_NA
 fi
 
 isIncrementalCDLEnabled="false"
-if [ "$DEVICE_NAME" = "PLATCO" ]; then
+if [ "$DEVICE_NAME" = "PLATCO" ] || [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne-SCB" ] || [ "$DEVICE_NAME" = "XiOne" ]; then
    isIncrementalCDLEnabled=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.IncrementalCDL.Enable 2>&1 > /dev/null)
    swupdateLog "IncrementalCDL is $isIncrementalCDLEnabled"
    maxtime=7200
