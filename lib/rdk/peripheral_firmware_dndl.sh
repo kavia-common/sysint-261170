@@ -311,8 +311,13 @@ sendTLSRequestForImageDownload()
                 GetConfigFile $ID
             fi
             if [ -f $ID ]; then
-                cmd="curl -vv $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
-                swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [$cmd]"
+                if [ "$direct_CDN" = "true" ] && [ $CDL_SERVER_OVERRIDE != 1 ]; then
+                    cmd="curl -vv --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
+                    swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [$cmd]"
+                else
+                    cmd="curl -vv $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
+                    swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [$cmd]"
+		fi
             else
                 swupdateLog "Error: State Red Recovery config not found"
                 exit 127
@@ -572,6 +577,9 @@ getPeripheralFirmwares()
                            break
                        elif [ "$http_code" = "404" ]; then
                            swupdateLog "getPeripheralFirmwares: Received 404 response for Direct firmware download, Retry logic not needed"
+                           break
+                       elif [ "$http_code" = "403" ] && [ "$direct_CDN" = "true" ] && [ $CDL_SERVER_OVERRIDE != 1 ]; then
+                           ret=2
                            break
                        fi
                        swupdateLog "getPeripheralFirmwares: Direct firmware download return: retry=$retries, httpcode=$http_code" 

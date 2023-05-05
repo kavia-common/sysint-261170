@@ -577,7 +577,11 @@ IsDirectBlocked()
     redflagset=$?
     if [ $redflagset -eq 1 ]; then
         directret=0
-        stateRedlog "In red state red recovery; always try direct mtls connection"
+        if [ "$direct_CDN" = "true" ] && [ $CDL_SERVER_OVERRIDE != 1 ] && [ $UseCodebig -eq 0 ]; then
+            stateRedlog "In red state red recovery; always try direct tls connection"
+        else
+            stateRedlog "In red state red recovery; always try direct mtls connection"
+        fi
     fi
     return $directret
 }
@@ -891,6 +895,26 @@ sendTLSRequest()
                     port_num=$(awk '{print $3}' $CURL_INFO)
                     swupdateLog "Curl Connected to $FQDN ($server_ip) port $port_num"
                     swupdateLog "Curl return code : $TLSRet, http code: $http_code"
+		elif  [ "$1" == "DIR" ]; then
+                    CURL_CMD="curl -vv --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
+
+                    FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
+                    stateRedlog "State Red Recovery CURL_CMD: [$FULL_IMG_CURL_CMD]"
+		    # Deleting all file start with MODEL_NUM other than $UPGRADE_FILE and ChunkFile
+		    ls | grep -Ev "^$UPGRADE_FILE|^$chunkFile"  | grep -i $MODEL_NUM | xargs rm -rf
+
+		    if [ -n "${UPGRADE_FILE}" ] && (ls ${UPGRADE_FILE}*); then
+                        rm -rf ${UPGRADE_FILE}*
+                    fi
+                    eval $FULL_IMG_CURL_CMD > $CURL_INFO
+
+                    TLSRet=$?
+                    FQDN=`echo "$imageHTTPURL" | awk -F/ '{print $3}'`
+                    http_code=$(awk '{print $1}' $CURL_INFO)
+                    server_ip=$(awk '{print $2}' $CURL_INFO)
+                    port_num=$(awk '{print $3}' $CURL_INFO)
+                    swupdateLog "Curl Connected to $FQDN ($server_ip) port $port_num"
+                    swupdateLog "Curl return code : $TLSRet, http code: $http_code"
                 elif  [ "$1" == "SSR" ]; then
                     CURL_CMD="curl -vv $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
                     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
@@ -985,14 +1009,15 @@ sendTLSRequest()
         fi
     elif [ "$1" == "DIR" ]; then
         swupdateLog "Attempting Direct connection to CDN server"
-        CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $HTTP_CODE"
+        CURL_CMD="curl -vv --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
+        FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
         if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
-           eval $CURL_CMD &> $CURL_PROGRESS &
+           eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS &
            echo "$!" > $CURL_PID_FILE
            CurlPid=`cat $CURL_PID_FILE`
            wait $CurlPid
         else
-           eval $CURL_CMD &> $CURL_PROGRESS
+           eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS
         fi
         TLSRet=$?
     elif [ "$1" == "SSR" ]; then
@@ -1395,6 +1420,8 @@ httpDownload ()
         IsDirectBlocked
         skipdirect=$?
         if [ $skipdirect -eq 0 ]; then
+            #For direct_cdn retry during token expiry
+            D_CDN_TKN_RTY=0
             while [ $httpretry -lt $RETRY_COUNT ]
             do
                 swupdateLog "httpDownload: Using Direct Image upgrade connection"
@@ -1406,6 +1433,16 @@ httpDownload ()
                 elif [ "$http_code" = "404" ]; then
                     swupdateLog "httpDownload: Received 404 response for Direct Image upgrade, Retry logic not needed"
                     break
+                elif [ "$http_code" = "403" ] && [ "$direct_CDN" = "true" ] && [ $CDL_SERVER_OVERRIDE != 1 ]; then
+                    D_CDN_TKN_RTY=1
+                    swupdateLog "httpDownload: Received 403 response for Direct Image upgrade, Retry XCONF communication to get new token"
+                    sendJsonRequestToCloud $FILENAME
+                    if [ $pdri_upgrade_status -eq 1 ]; then
+                        imageHTTPURL="$cloudFWURL"
+		    else
+                        imageHTTPURL="$cloudPDRIURL"
+                    fi
+                    retryDelay=10
                 fi
                 swupdateLog "httpDownload: Direct Image upgrade return: retry=$httpretry ret=$ret httpcode=$http_code"
                 httpretry=`expr $httpretry + 1`
@@ -1864,7 +1901,7 @@ invokeImageFlasher ()
               rm -rf $DIFW_PATH/$UPGRADE_FILE
          fi
         updateUpgradeFlag "remove"
-    fi 
+    fi
     return $ret
 }
 
@@ -1884,6 +1921,7 @@ getServURL()
                 urlString=""
             else
                 echo $urlString
+                CDL_SERVER_OVERRIDE=1
                 return
             fi
         fi
@@ -2218,8 +2256,21 @@ checkForUpgrades ()
         if [ -f /etc/os-release ] && [ "$peripheralFirmwares" != "" ] && [ "$cloudProto" == "http" ]; then   
             if [ "$direct_CDN" = "true" ] && [ $CDL_SERVER_OVERRIDE != 1 ] && [ $UseCodebig -eq 0 ] ; then
 		swupdateLog "Triggering Peripheral Download with Direct CDN"
-	        getPeripheralFirmwares "$peripheralFirmwaresURL" "$peripheralFirmwares" "$UseCodebig" "$direct_CDN" "$CDL_SERVER_OVERRIDE"
-                peripheral_upgrade_status=$?
+                peripheral_retry=0
+		while [ $peripheral_retry -lt $RETRY_COUNT ]
+		do
+	            getPeripheralFirmwares "$peripheralFirmwaresURL" "$peripheralFirmwares" "$UseCodebig" "$direct_CDN" "$CDL_SERVER_OVERRIDE"
+                    peripheral_upgrade_status=$?
+                    if [ $peripheral_upgrade_status -eq 0 ] || [ $peripheral_upgrade_status -eq 1 ]; then
+			break
+	            elif [ $peripheral_upgrade_status -eq 2 ]; then
+                        #set retry flag for direct_cdn
+			D_CDN_TKN_RTY=1
+			swupdateLog "Received 403 response for Peripheral upgrade, Retry XCONF communication to get new token"
+                        sendJsonRequestToCloud $FILENAME
+                    fi
+		    peripheral_retry=`expr $peripheral_retry + 1`
+		done
 	    else
 		swupdateLog "Triggering Peripheral Download $cloudFWLocation $peripheralFirmwares $UseCodebig"
 		getPeripheralFirmwares "$cloudFWLocation" "$peripheralFirmwares" "$UseCodebig" "$direct_CDN" "$CDL_SERVER_OVERRIDE"
@@ -2349,7 +2400,10 @@ processJsonResponse()
     swupdateLog "cloudFWVersion: $cloudFWVersion"
     swupdateLog "cloudFWFile: $dnldFile"
 
-    checkForUpgrades
+    #Do not check for upgrades when we are in retry logic for direct_cdn
+    if [ $D_CDN_TKN_RTY -eq 0 ]; then
+        checkForUpgrades
+    fi
     return $?
 }
 
