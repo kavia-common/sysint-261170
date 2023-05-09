@@ -266,7 +266,7 @@ fi
 swupdateLog "RDKFirmwareUpgrader rfc Status=$RDKVFW_UPGRADER and DIRECTCDN=$DIRECTCDN"
 XCONF_BIN="/usr/bin/rdkvfwupgrader"
 SCRIPT_METHOD_DOWNLOAD="true"
-if [ "x$RDKVFW_UPGRADER" = "xtrue" ] && [ "$DIRECTCDN" != "true"  ]; then
+if [ "x$RDKVFW_UPGRADER" = "xtrue" ]; then
     if [ -f $XCONF_BIN ]; then
         SCRIPT_METHOD_DOWNLOAD="false"
     else

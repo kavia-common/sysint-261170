@@ -362,7 +362,7 @@ sendTLSRequestForImageDownload()
             cmd="$cmd  --cert-status"
         fi    
     fi
-    if [ "$mTlsXConfDownload" == "true" ]; then
+    if [ "$mTlsXConfDownload" == "true" ] && [ "$direct_CDN" != "true" ]; then
          TLSRet=` exec_curl_mtls "$cmd" "swupdateLog"`
          cat $HTTP_CODE > $CURL_INFO
     else
@@ -447,8 +447,16 @@ getPeripheralFirmwares()
     currentversions=`cat $CURRENT_PERIPHERAL_VERSION`
     cloud_fw_is_lower_version=0
     cloud_and_current_fw_versions_same=0
+    swupdateLog "getPeripheralFirmwares(): upgrade_location = $upgrade_location"
+    swupdateLog "getPeripheralFirmwares(): peripheral_firmwares = $peripheral_firmwares"
+    swupdateLog "getPeripheralFirmwares(): UseCodebig = $UseCodebig"
+    swupdateLog "getPeripheralFirmwares(): direct_CDN = $direct_CDN"
+    swupdateLog "getPeripheralFirmwares(): currentversions = $currentversions"
+
     if [ -f $DOWNLOADED_PERIPHERAL_VERSION ]; then
         previous_downloadversions=`cat $DOWNLOADED_PERIPHERAL_VERSION`
+        swupdateLog "getPeripheralFirmwares(): previous_downloadversions = $previous_downloadversions"
+
     fi
     swupdateLog "getPeripheralFirmwares(): Received DL request for = $peripheral_firmwares"
     if [ "$direct_CDN" = "true" ] && [ $CDL_SERVER_OVERRIDE != 1 ]; then
@@ -459,6 +467,8 @@ getPeripheralFirmwares()
     fi
     swupdateLog "getPeripheralFirmwares(): Current FW = $currentversions"
     swupdateLog "getPeripheralFirmwares(): FW to be downloaded =  $firmware_version"
+    swupdateLog "getPeripheralFirmwares(): FW URL =  $firmware_url"
+  
 
     if [ ! -d $DIFW_PATH ]; then
         mkdir -p $DIFW_PATH
@@ -677,8 +687,10 @@ if [ "x$1" == "xrdkvfwapptrigger" ]; then
     clFWLoc=$2
     peripheralFW=$3
     usecodebig=$4
-    swupdateLog "Triggering Peripheral Download from rdkvfwupgrader $clFWLoc $peripheralFW $usecodebig"
-    getPeripheralFirmwares "$clFWLoc" "$peripheralFW" "$usecodebig" "false" 0
+    directcdn=$5
+    cdloverride=$6
+    swupdateLog "Triggering Peripheral Download from rdkvfwupgrader $clFWLoc $peripheralFW $usecodebig $directcdn $cdloverride"
+    getPeripheralFirmwares "$clFWLoc" "$peripheralFW" "$usecodebig" "$directcdn" "$cdloverride"
     upgrade_status=$?
     swupdateLog "Triggering Peripheral Download from rdkvfwupgrader done status $upgrade_status "
     exit $upgrade_status
