@@ -8,7 +8,6 @@ Requires=wifi.service
 Type=simple
 Restart=on-failure
 RestartSec=5s
-Environment=DEFAULT_WIFI_IFACE_IP=192.168.28.10
 EnvironmentFile=/etc/device.properties
 ExecStartPre=/sbin/ifconfig ${WIFI_INTERFACE}:0 ${DEFAULT_WIFI_IFACE_IP} up
 ExecStart=/bin/sh -c 'if [ "$(cat /sys/class/net/$ETHERNET_INTERFACE/operstate)" != "up" ] || [ -f /tmp/ani_wifi ]; then \
