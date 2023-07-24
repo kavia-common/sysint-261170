@@ -365,8 +365,6 @@ fi
 if [ "$WIFI_SUPPORT" == "true" ];then
     wpaSupplicantLog="wpa_supplicant.log"
     wpaSupplicantLogsBackup="wpa_supplicant.log.*"
-    dhcpWifiLog="dhcp-wifi.log"
-    dhcpWifiLogsBackup="dhcp-wifi.log.*"
 fi
 if [ "$DEVICE_TYPE" ==  "XHC1" ];then
 
@@ -679,7 +677,6 @@ backupAppBackupLogFiles()
      fi
      if [ "$WIFI_SUPPORT" == "true" ];then
          moveFiles $opern $source $wpaSupplicantLogsBackup $destn
-         moveFiles $opern $source $dhcpWifiLogsBackup $destn
      fi
      if [ "$DEVICE_TYPE" ==  "XHC1" ];then
         moveFiles $opern $source $streamsrvLogsBackup $destn
@@ -1163,7 +1160,6 @@ backupSystemLogFiles()
      fi
     if [ "$WIFI_SUPPORT" == "true" ];then
         if [ -f $source/$wpaSupplicantLog ] ; then $operation $source/$wpaSupplicantLog $destn; fi
-        if [ -f $source/$dhcpWifiLog ] ; then $operation $source/$dhcpWifiLog $destn; fi
     fi
      if [ -f $source/$audiocapturemgrLogs ] ; then $operation $source/$audiocapturemgrLogs $destn; fi
 
