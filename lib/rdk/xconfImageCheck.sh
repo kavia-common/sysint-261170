@@ -315,6 +315,25 @@ getBuildType()
     fi
 }
 
+updateDownloadUrl()
+{
+    DownloadUrlFile="/tmp/.xconfssrdownloadurl"
+
+    if [ -f "$1" ]; then
+        FILENAME=$1
+        cloudFWLocation=$(grep -o '"firmwareLocation":"[^"]*' $FILENAME | sed 's/"firmwareLocation":"//')
+    else
+        cloudFWLocation="$1"
+    fi
+
+    if [ -f "$DownloadUrlFile" ]; then
+         echo "`Timestamp` $DownloadUrlFile already exists with `cat $DownloadUrlFile`"
+    else
+        echo "`Timestamp` Creating $DownloadUrlFile with $cloudFWLocation"
+        echo "$cloudFWLocation" > $DownloadUrlFile
+    fi
+}
+
 sendTLSCodebigRequest()
 {
     TLSRet=1
@@ -467,6 +486,7 @@ getRequestType()
 
 exitForXconf404response () {
     echo "`Timestamp` Received HTTPS 404 Response from Xconf Server. Retry logic not needed"
+    updateDownloadUrl "404"
     echo "`Timestamp` Exiting from Image Upgrade process..!"
     rm -f $FILENAME
     exit 0
@@ -739,16 +759,19 @@ sendJsonRequestToCloud()
     if [ -f $PERSISTENT_PATH/swupdate.conf ] && [ $BUILD_TYPE != "prod" ] ; then
         CURL_OPTION="-gw"
     fi
-    
-    sendXCONFRequest 
-    ret=$?    
+
+    sendXCONFRequest
+    ret=$?
 
     resp=1
     if [ $ret -ne 0 ] || [ "$http_code" != "200" ] ; then
-        echo "`Timestamp` HTTPS request failed"                        
+        echo "`Timestamp` HTTPS request failed"
     fi
-    return $resp    
-} 
+
+    updateDownloadUrl "$FILENAME"
+
+    return $resp
+}
 
 ### main app
 

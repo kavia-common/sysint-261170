@@ -2341,8 +2341,11 @@ processJsonResponse()
         echo "$rdmCatalogueVersion" > /tmp/.xconfRdmCatalogueVersion
     fi
 
-    if [ -n "$cloudFWLocation" ]; then
-         echo "$cloudFWLocation" > /tmp/.xconfssrdownloadurl
+    if [ -f /tmp/.xconfssrdownloadurl ]; then
+        swupdateLog "/tmp/.xconfssrdownloadurl already exists with `cat /tmp/.xconfssrdownloadurl`"
+    else
+        swupdateLog "Creating /tmp/.xconfssrdownloadurl with $cloudFWLocation"
+        echo "$cloudFWLocation" > /tmp/.xconfssrdownloadurl
     fi
 
     cloudfile_model=`echo $cloudFWFile | cut -d '_' -f1`
@@ -2401,8 +2404,12 @@ processJsonResponse()
 exitForXconf404response () 
 {
     swupdateLog "Received HTTPS 404 Response from Xconf Server. Retry logic not needed"
-    swupdateLog "Creating /tmp/.xconfssrdownloadurl with 404 response from Xconf"
-    echo "404" > /tmp/.xconfssrdownloadurl
+    if [ -f /tmp/.xconfssrdownloadurl ]; then
+        swupdateLog "/tmp/.xconfssrdownloadurl already exists with `cat /tmp/.xconfssrdownloadurl`"
+    else
+        swupdateLog "Creating /tmp/.xconfssrdownloadurl with 404 response from Xconf"
+        echo "404" > /tmp/.xconfssrdownloadurl
+    fi
 
     unsetStateRed
 
