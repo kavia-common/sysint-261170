@@ -26,10 +26,11 @@
 #
 #    -h, --help          Print this help and exit
 #    -o, --output-dir    Directory to save results in
-#    -r, --report        Type of report to generate. Supported options = ['CSV', 'TABLE']. Defaults to TABLE
+#    -j, --json          Save data as JSON in addition to HTML report
 #    -d, --duration      Amount of time (in seconds) to capture data for. Default 30 seconds
 #    -p, --platform      Platform we're running on. Supported options = ['AMLOGIC', 'REALTEK', 'BROADCOM']. Defaults to Amlogic
 #    -g, --groups        Path to JSON file containing the group mappings (optional)
+#
 #
 ##########################################################################
 if [ -f /etc/device.properties ];then
@@ -52,7 +53,6 @@ TR181_BIN="/usr/bin/tr181 -g"
 MEMCAPTURE_BIN="/usr/bin/MemCapture"
 MEMCAPTURE_CONF="/etc/groups.json"
 OUTPUT_DIR="/tmp/memcapture_reports"
-OUTPUT_FORMAT="CSV"
 TIMESTAMP=`date -u +%y%m%d-%H:%M:%S`
 FILENAME=`basename $0`
 MEMCREPORT_FILE="${MAC}_${TIMESTAMP}_MEMCAPTURE_REPORT.tgz"
@@ -155,7 +155,7 @@ else
     memcLog "RFC value for ${MEMCAPTURE_TR181_NAME} is $ENABLE_MEMCAPTURE"
     memcLog "RFC value for ${MEMCAPTURE_DURATION_TR181_NAME} is $DURATION"
     memcLog "Enable MemCapture on RDK Platforms..."
-    ${MEMCAPTURE_BIN} -d ${DURATION} -g ${MEMCAPTURE_CONF} -p ${PLATFORM} -r ${OUTPUT_FORMAT} -o ${OUTPUT_DIR}
+    ${MEMCAPTURE_BIN} -d ${DURATION} -g ${MEMCAPTURE_CONF} -p ${PLATFORM} -j -o ${OUTPUT_DIR}
     memcret=$?
     if [ $memcret != 1 ]; then
        memcLog "Memcapture Report generation Success, Trigger report upload..."
