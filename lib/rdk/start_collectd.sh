@@ -26,7 +26,7 @@ if [ -f /etc/rfc.properties ];then
 fi
 
 if [ -f /lib/rdk/utils.sh ];then
-    source /lib/rdk/utils.sh
+    . /lib/rdk/utils.sh
 fi
 
 REDIRECT_FILE="/dev/null"
@@ -40,7 +40,9 @@ COLLECTD_HOSTNAME_TR181_NAME='Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.col
 TIMESTAMP=`date -u +%y%m%d-%H:%M:%S`
 FILENAME=`basename $0`
 PID="$$"
+PREFIX_DELIM="."
 MACADDR=`echo \`getMacAddressOnly\` | sed "s/://g"`
+
 ENABLE_COLLECTD=`${TR181_BIN} ${COLLECTD_TR181_NAME} 2>&1 > ${REDIRECT_FILE}`
 HOSTNAME=`${TR181_BIN} ${COLLECTD_HOSTNAME_TR181_NAME} 2>&1 > ${REDIRECT_FILE}`
 PORT=`${TR181_BIN} ${COLLECTD_PORT_TR181_NAME} 2>&1 > ${REDIRECT_FILE}`
@@ -48,11 +50,13 @@ URL=`${TR181_BIN} ${COLLECTD_URL_TR181_NAME} 2>&1 > ${REDIRECT_FILE}`
 
 if [ ! -z "$HOSTNAME" -a "$HOSTNAME" != " " ]; then
     MACADDR=$HOSTNAME
-fi	
+else
+    MACADDR=$MACADDR
+fi
 
 if [ ! -z "$PORT" -a "$PORT" != " " ]; then
     PORTNUM=$PORT
-fi	
+fi
 
 if [ ! -z "$URL" -a "$URL" != " " ]; then
     GRAPHITEURL=$URL
@@ -84,9 +88,14 @@ else
     #Update graphite server port to upload data
     port_conf=`sed "/$GRAPHITEURL/{n;s/.*/    Port \"$PORTNUM\"/}" /etc/collectd.conf`
     echo "$port_conf" > /etc/collectd.conf
+    #Update Prefix for Grafana to upload data
+    MODEL_NUM=$MODEL_NUM$PREFIX_DELIM
+    prefix_conf=`sed "/$PORTNUM/{n;s/.*/    Prefix \"$MODEL_NUM\"/}" /etc/collectd.conf`
+    echo "$prefix_conf" > /etc/collectd.conf   
     
     echo "${PID}: ${TIMESTAMP}: ${FILENAME}: Hostname:$MACADDR"
     echo "${PID}: ${TIMESTAMP}: ${FILENAME}: GraphiteUrl:$GRAPHITEURL"
     echo "${PID}: ${TIMESTAMP}: ${FILENAME}: PortNumber:$PORTNUM"
+    echo "${PID}: ${TIMESTAMP}: ${FILENAME}: Prefix:$MODEL_NUM"
     ${COLLECTD_BIN} -C ${COLLECTD_CONF} -f
 fi
