@@ -54,6 +54,8 @@ LOCK_DIR="/tmp/rebootInfo.lock"
 AMLOGIC_SYSFS_FILE="/sys/devices/platform/aml_pm/reset_reason"
 BRCM_REBOOT_FILE="/proc/brcm/previous_reboot_reason"
 RTK_REBOOT_FILE="/proc/cmdline"
+PARODUS_LOG="/opt/logs/parodus.log"
+PARODUS_REBOOTINFO_FILE="/tmp/.parodus_rebootInfoUpdated"
 
 #Use log framework to pring timestamp and source script name
 rebootLog()
@@ -90,6 +92,12 @@ setPreviousRebootInfo()
     echo "\"customReason\":\"$custom\"," >> $PREVIOUS_REBOOT_INFO_FILE
     echo "\"otherReason\":\"$other\"" >> $PREVIOUS_REBOOT_INFO_FILE
     echo "}" >> $PREVIOUS_REBOOT_INFO_FILE
+
+    rebootLog "Updating previous reboot reason in $PARODUS_LOG"
+    echo "Updating previous reboot info to Parodus" >> $PARODUS_LOG
+    echo "PreviousRebootInfo:$timestamp,$customReason,$source,$reason" >> $PARODUS_LOG
+    #This file is to make sure update rebootInfo to parodus.log only once per reboot
+    touch $PARODUS_REBOOTINFO_FILE
 
     # Set Hard Power reset time with timestamp
     if [ "$reason" == "HARD_POWER" ] || [ "$reason" == "POWER_ON_RESET" ] || [ "$reason" == "UNKNOWN_RESET" ] || [ ! -f "$PREVIOUS_HARD_REBOOT_INFO_FILE" ];then
@@ -645,11 +653,6 @@ fi
 # Create flag to ensure updatePreviousRebootInfo.sh script is invoked
 if [ ! -f "$UPDATE_REBOOT_INFO_INVOKED_FLAG" ];then
     touch $UPDATE_REBOOT_INFO_INVOKED_FLAG
-fi
-
-if [ -f $STT_FLAG ]; then
-    rebootLog "Update previous reboot info to Parodus"
-    sh /lib/rdk/updateRebootInfoToParodus.sh
 fi
 
 rebootLog "End of Reboot Reason Script"
