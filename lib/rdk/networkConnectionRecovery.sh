@@ -324,9 +324,9 @@ printLogsDuringPacketLoss()
 wifiReset()
 {
   #When usr/sbin/wifi_reset.sh is missing then exit
-  if [ ! -f /usr/sbin/wifi_reset.sh ] ; then
-  echo "$(/bin/timestamp) /usr/sbin/wifi_reset.sh script is not present!" >> "$logsFile"
-  return
+  if [ ! -f /usr/sbin/wifi_reset.sh ] && [[ "$DEVICE_NAME" = "XI5" || "$DEVICE_NAME" = "XI6" ]] ; then
+    echo "$(/bin/timestamp) /usr/sbin/wifi_reset.sh script is not present!" >> "$logsFile"
+    return
   fi
   #Note down the time when wifi reset is done
   WifiResetTime=$(($(date +%s)))
@@ -334,13 +334,17 @@ wifiReset()
   IsWifiReset=1
   StoreTotmpFile
   echo "$(/bin/timestamp) Start WiFi Reset. !!!!!!!!!!!!!!"  >> "$logsFile"
-  sh /usr/sbin/wifi_reset.sh >>"$logsFile"   2>&1
-  sleep 2
+  if [ "$DEVICE_NAME" = "XI5" ] || [ "$DEVICE_NAME" = "XI6" ] ; then
+    sh /usr/sbin/wifi_reset.sh >>"$logsFile"   2>&1
+    sleep 2
+  fi
   systemctl restart wifi.service
-  systemctl restart virtual-wifi-iface.service
-  systemctl restart moca.service
-  systemctl restart xcal-device
-  systemctl restart xupnp
+  if [ "$DEVICE_NAME" = "XI5" ] || [ "$DEVICE_NAME" = "XI6" ] || [ "$DEVICE_NAME" = "XiOne-SCB" ] || [ "$DEVICE_NAME" = "XiOne" ] ; then
+    systemctl restart virtual-wifi-iface.service
+    systemctl restart moca.service
+    systemctl restart xcal-device
+    systemctl restart xupnp
+  fi
   systemctl restart netsrvmgr.service
   echo "$(/bin/timestamp) WiFi Reset done as part of  Recovery. !!!!!!!!!!!!!!"  >> "$logsFile"
   exit 0
