@@ -174,15 +174,7 @@ getTimeZone()
 
 getFWVersion()
 {
-   versionTag1=$FW_VERSION_TAG1
-   versionTag2=$FW_VERSION_TAG2
-   verStr=`cat /version.txt | grep ^imagename:$versionTag1`
-   if [ $? -eq 0 ]
-   then
-       echo $verStr | cut -d ":" -f 2
-   else
-       cat /version.txt | grep ^imagename:$versionTag2 | cut -d ":" -f 2
-   fi
+  Version=`cat /version.txt | grep ^imagename: | cut -d ":" -f 2`
 }
 getDACInitTimestamp()
 {
@@ -340,6 +332,10 @@ executeServiceRequest()
                     if [ "$IPAddress" == "" ] && [ "$WIFI_SUPPORT" == "true" ]; then
                         executeServiceRequest "boxIP"
                     fi
+                    
+                    if [ "$Version" == "" ]; then
+                        executeServiceRequest "imageVersion"
+                    fi          
 
                     [ -f /tmp/moca_ip_acquired ] && logMsg "/tmp/moca_ip_acquired = true" || logMsg "/tmp/moca_ip_acquired = false"
 
@@ -421,8 +417,8 @@ executeServiceRequest()
 		echo "$friendlyId" > /tmp/.friendly_id
                 ;;
       "imageVersion")
-		FWVersion=`getFWVersion`
-  		echo "$FWVersion" > /tmp/.imageVersion
+               getFWVersion
+               echo "$Version" > /tmp/.imageVersion
                 ;;
       "cableCardVersion")
 		getCableCardVersion
