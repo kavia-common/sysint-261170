@@ -22,7 +22,7 @@
 . /etc/include.properties
 . /etc/device.properties
 
-if [ ! "$DEVICE_NAME" == "XiOne" ]; then
+if [ ! "$DEVICE_NAME" == "XiOne" ]||[ ! "$DEVICE_NAME" == "ES1" ]; then
     export PATH=$PATH:/usr/bin:/bin:/usr/local/bin:/sbin:/usr/local/lighttpd/sbin:/usr/local/sbin
     export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/Qt/lib:/usr/local/lib
 fi
@@ -48,7 +48,7 @@ if [ "$DEVICE_TYPE" == "mediaclient" ]; then
     if [ -f /usr/bin/FlashApp ];then
         # Flashing the image
         # XiOne Specific Flashing
-        if [ "$DEVICE_NAME" == "XiOne" ]; then
+        if [ "$DEVICE_NAME" == "XiOne" ]||[ "$DEVICE_NAME" == "ES1" ] ; then
             echo "/usr/bin/FlashApp $DOWNLOAD_LOCATION/$UPGRADE_FILE"
             /usr/bin/FlashApp "$DOWNLOAD_LOCATION/$UPGRADE_FILE" >> $LOG_FILE 2>&1
         elif [ "$DEVICE_NAME" == "XiOne-SCB" ]; then
