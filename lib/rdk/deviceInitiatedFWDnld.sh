@@ -549,11 +549,12 @@ checkAndEnterStateRed()
         rm -f $CB_BLOCK_FILENAME
         rm -f $HTTP_CDL_FLAG
         updateFWDownloadStatus "" "Failure" "" "TLS/SSL Error" "" "" "$runtime" "Failed" "$DelayDownloadXconf"
-        touch $stateRedFlag
         if [ -f $stateRedFlag ]; then 
              tlsLog "checkAndEnterStateRed: State Red Recovery Flag Set!!!"
              tlsLog "checkAndEnterStateRed: Triggering State Red Firmware download Service!!!"
         fi
+	rm -rf  /tmp/DIFD.pid
+        touch $stateRedFlag
         exit 1
     ;;
     esac
