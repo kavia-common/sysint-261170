@@ -1569,8 +1569,10 @@ interrupt_download_onabort()
 
 getNewCronTime ()
 {
-    now=$(date +"%T")
-
+    # date is defined as alias of date -u. Due to this on llama uk delay download is not working.
+    # So removed alias and use only date for cron job schedule.
+    now=$(\date +"%T")
+    swupdateLog "current time: $now"
     NewCronHr=$(echo $now | cut -d':' -f1)
     NewCronMin=$(echo $now | cut -d':' -f2)
     Sec=$(echo $now | cut -d':' -f3)
