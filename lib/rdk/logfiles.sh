@@ -370,6 +370,9 @@ if [ "$WIFI_SUPPORT" == "true" ];then
 fi
 if [ "$DEVICE_TYPE" ==  "XHC1" ];then
 
+        matterSDKLog="chime_matter_app_log.txt"
+        matterSDKLogsBackup="chime_matter_app_log.txt.*"
+
         streamsrvLog="stream_server_log.txt"
         streamsrvLogsBackup="stream_server_log.txt.*"
 
@@ -681,6 +684,7 @@ backupAppBackupLogFiles()
          moveFiles $opern $source $wpaSupplicantLogsBackup $destn
      fi
      if [ "$DEVICE_TYPE" ==  "XHC1" ];then
+        moveFiles $opern $source $matterSDKLogsBackup $destn
         moveFiles $opern $source $streamsrvLogsBackup $destn
         moveFiles $opern $source $stunnelHttpsLogsBackup $destn
         moveFiles $opern $source $upnpLogsBackup $destn
@@ -1119,6 +1123,7 @@ backupSystemLogFiles()
   
 	  
     if [ "$DEVICE_TYPE" ==  "XHC1" ];then
+        if [ -f $source/$matterSDKLog ] ; then $operation $source/$matterSDKLog $destn; fi
         if [ -f $source/$streamsrvLog ] ; then $operation $source/$streamsrvLog $destn; fi
 	if [ -f $source/$stunnelHttpsLog ] ; then $operation $source/$stunnelHttpsLog $destn; fi
 	if [ -f $source/$upnpLog ] ; then $operation $source/$upnpLog $destn; fi
