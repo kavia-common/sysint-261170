@@ -36,6 +36,7 @@ fi
 # Save reboot details in /opt/secure/reboot folder.
 REBOOT_INFO_DIR="/opt/secure/reboot"
 REBOOT_INFO_FILE="/opt/secure/reboot/reboot.info"
+PARODUS_REBOOT_INFO_FILE="/opt/secure/reboot/parodusreboot.info"
 LOG_FILE="/opt/logs/messages.txt"
 REBOOTINFO_LOGFILE="/opt/logs/rebootInfo.log"
 REBOOT_REASON_LOGFILE="/opt/logs/rebootreason.log"
@@ -103,7 +104,8 @@ setPreviousRebootInfo()
     echo "\"otherReason\":\"$other\"" >> $REBOOT_INFO_FILE
     echo "}" >> $REBOOT_INFO_FILE
 
-    rebootLog "Updated Reboot Reason information in $REBOOT_INFO_FILE"
+    echo "PreviousRebootInfo:$timestamp,$customReason,$source,$reason" >> $PARODUS_REBOOT_INFO_FILE
+    rebootLog "Updated Reboot Reason information in $REBOOT_INFO_FILE and $PARODUS_REBOOT_INFO_FILE"
 }
 
 customReason="Unknown"
