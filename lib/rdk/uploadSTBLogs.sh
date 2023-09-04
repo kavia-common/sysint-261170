@@ -491,6 +491,11 @@ sendTLSSSRRequest()
                 uploadLog "Error: Getconfig file failed"
             fi
             CURL_CMD="curl --cert-type P12 --cert /etc/ssl/certs/staticXpkiCrt.pk12:$(cat $ID) -w '%{http_code} %{remote_ip} %{remote_port}\n' -d \"filename=$1\" $URLENCODE_STRING -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout $CURL_TLS_TIMEOUT -m 10"
+            UPTIME=$(cut -d' ' -f1 /proc/uptime)
+            uploadLog "xPKIStaticCert: /etc/ssl/certs/staticDeviceCert.pk12 uptime $UPTIME seconds"
+            if [ -f /lib/rdk/t2Shared_api.sh ]; then
+                t2ValNotify "SYS_INFO_xPKI_Static_Fallback" "xPKIStaticCert: /etc/ssl/certs/staticDeviceCert.pk12 uptime $UPTIME seconds,$0"
+            fi
         fi
 
     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
