@@ -1052,6 +1052,7 @@ sendTLSRequest()
               rm -rf $RED_STATE_REBOOT
         fi
     elif [ "$1" == "DIR" ]; then
+	    mtls_curl=1
 	    swupdateLog "Attempting Direct connection to CDN server"
 	    if [ "$isThrottleEnabled" = "true" ] && [ ! -z "$VIDEO" ]; then
 		    if [ "$cloudImmediateRebootFlag" != "true" ]; then
@@ -1062,20 +1063,31 @@ sendTLSRequest()
 			    CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
 		    fi
 	    else
-		    CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
+		    CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" --max-time $maxtime > $CURL_INFO"
 	    fi
 	FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
 	swupdateLog "CURL_CMD: $FULL_IMG_CURL_CMD"
 	swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
-        if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
-           eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS &
-           echo "$!" > $CURL_PID_FILE
-           CurlPid=`cat $CURL_PID_FILE`
-           wait $CurlPid
+	if [ "x$PDRI_UPGRADE" != "xpdri" ] && [ "$isIncrementalCDLEnabled" = "true" ] && ( ls $chunkFile*.bin || ls "$UPGRADE_FILE" ) &> /dev/null; then
+            ChunkDownload $mtls_curl
+            TLSRet=$Ret
         else
-           eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS
-        fi
-        TLSRet=$?
+	   if ( ls $chunkFile*.bin ) &> /dev/null; then
+               rm -rf $DIFW_PATH/$chunkFile*
+           fi
+	   if [ -n "${UPGRADE_FILE}" ] && (ls ${UPGRADE_FILE}*); then
+               rm -rf ${UPGRADE_FILE}*
+           fi
+           if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
+               eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS &
+               echo "$!" > $CURL_PID_FILE
+               CurlPid=`cat $CURL_PID_FILE`
+               wait $CurlPid
+           else
+               eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS
+           fi
+           TLSRet=$?
+	fi
     elif [ "$1" == "SSR" ]; then
         mtls_curl=1
         swupdateLog "Attempting $TLS connection to SSR server"
@@ -1282,8 +1294,9 @@ RetryDownload () {
     fi
     
     CURL_CMD="$CURL_CMD --max-time $maxtime --range $filesize- "
+    swupdateLog "RetryDownload: CURL_CMD: $CURL_CMD"
     swupdateLog "RetryDownload: Downloading image with range starting from $filesize"
-    if [ "$curl_flag" = 1 ]; then
+    if [ "$curl_flag" = 1 ] && [ "$direct_CDN" != "true" ]; then
           Ret=` exec_curl_mtls "$CURL_CMD" "swupdateLog"`
 	  cat $HTTP_CODE > $CURL_INFO
     else
