@@ -205,7 +205,7 @@ if [ -f /etc/lxy.conf ];then
     if [ -w $L3/$LXYDBNAME ];then rm -rf $L3/$LXYDBNAME/*; fi
 fi
 
-if [ "$DEVICE_TYPE" = "mediaclient" ];then
+if [ "$MODEL_NUM" = "pi" ] || [ "$DEVICE_TYPE" = "mediaclient" ];then
      if [ -f /opt/prefered-gateway ]; then rm -rf /opt/prefered-gateway; fi
      if [ -e /opt/tr69agent-db ]; then rm -rf /opt/tr69agent-db; fi
      if [ -e /opt/secure/tr69agent-db ]; then rm -rf /opt/secure/tr69agent-db; fi
