@@ -186,19 +186,6 @@ fi
 sed -i '/FwUpdateState|.*/d' $MIB_STATUS_FILE
 echo "FwUpdateState|Uninitialized" >> $MIB_STATUS_FILE
 
-# Adding a sleep of 1.5 minutes to avoid the initial
-# CPU load due to ip address check. During boot script call without parameter. And from cron job it call with parameter
-# retry and trigger type
-# looping with a short sleep allows abort signal to be caught and processed quicker than sleeping for 90 seconds
-if [ $# -ne 2 ]; then
-    retryCount=0
-    while [ $retryCount -lt 90 ]
-    do
-        sleep 1
-        retryCount=$((retryCount + 1))
-    done
-fi
-
 if [ -f $CDL_FLASHED_IMAGE ]
 then
     myFWVersion=`grep "^imagename" /version.txt | cut -d ':' -f2`

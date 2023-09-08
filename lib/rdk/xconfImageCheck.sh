@@ -86,10 +86,6 @@ CURL_PROGRESS="/tmp/xconf_curl_progress_thunder"
 ## PDRI image filename
 pdriFwVerInfo=""
 
-## Timezone file for all platforms Gram/Fles boxes.
-TIMEZONEDST="/opt/persistent/timeZoneDST"
-
-WAREHOUSE_ENV="$RAMDISK_PATH/warehouse_mode_active"
 ## Capabilities of the current box
 CAPABILITIES='&capabilities="rebootDecoupled"&capabilities="RCDL"&capabilities="supportsFullHttpUrl"'
 
@@ -105,9 +101,6 @@ CURL_OPTION="-w"
 pci_upgrade_status=1
 pdri_upgrade_status=1
 peripheral_upgrade_status=1
-
-## stores timezone value
-zoneValue=Universal
 
 ## Disable Forced HTTPS
 DisableForcedHttps=false
@@ -227,51 +220,6 @@ getLocalTime()
     timeValue=`date`
     echo "$timeValue"
 }    
-
-getTimeZone()
-{
-    echo "Retrieving the timezone value"
-    JSONPATH=/opt
-    if [ "$CPU_ARCH" == "x86" ]; then JSONPATH=/tmp; fi
-    counter=1
-    echo "Reading Timezone value from $JSONPATH/output.json file..."
-    while [ ! "$zoneValue" ]
-    do
-        echo "timezone retry:$counter"
-        if [ -f $JSONPATH/output.json ] && [ -s $JSONPATH/output.json ];then
-            grep timezone $JSONPATH/output.json | cut -d ":" -f2 | sed 's/[\",]/ /g' > /tmp/.timeZone.txt
-        fi
-        
-        while read entry
-        do
-            zoneValue=`echo $entry | grep -v 'null'`
-            if [ ! -z "$zoneValue" ]; then
-                break
-            fi
-        done < /tmp/.timeZone.txt
-        
-        if [ $counter -eq 10 ];then
-            echo "Timezone retry count reached the limit . Timezone data source is missing"
-            break;
-        fi
-        counter=`expr $counter + 1`
-        sleep 6
-    done
-
-    if [ ! "$zoneValue" ]; then
-        echo "Timezone value from $JSONPATH/output.json is empty, Reading from $TIMEZONEDST file..."
-        if [ -f $TIMEZONEDST ] && [ -s $TIMEZONEDST ];then
-            zoneValue=`cat $TIMEZONEDST | grep -v 'null'`
-            echo "Got timezone using $TIMEZONEDST successfully, value:$zoneValue"
-        else
-            echo "$TIMEZONEDST file not found, Timezone data source is missing "
-        fi
-    else
-        echo "Got timezone using $JSONPATH/output.json successfully, value:$zoneValue"
-    fi
-    
-    echo "$zoneValue"
-}
 
 getFWVersion()
 {
@@ -780,8 +728,12 @@ echo "`Timestamp` version = $(getFWVersion)"
 echo "`Timestamp` buildtype = $(getBuildType)"
 echo "`Timestamp` partnerId = $(getPartnerId)"
 
+#get timezone value
+WAREHOUSE_ENV="$RAMDISK_PATH/warehouse_mode_active"
 if [ ! -f $WAREHOUSE_ENV ]; then
-    getTimeZone
+    if [ -f ${RDK_PATH}/getTimeZone.sh ]; then
+        . ${RDK_PATH}/getTimeZone.sh
+    fi
 fi
 
 if [ "$(getModel)" != "RPI" ]; then

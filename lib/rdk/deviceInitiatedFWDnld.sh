@@ -197,10 +197,6 @@ NewCronMin=0
 ## Flag to disable STATUS_FILE updates in case of PDRI upgrade
 disableStatsUpdate="no"
 
-## Timezone file for all platforms Gram/Fles boxes.
-TIMEZONEDST="/opt/persistent/timeZoneDST"
-WAREHOUSE_ENV="$RAMDISK_PATH/warehouse_mode_active"
-
 ## Capabilities of the current box
 CAPABILITIES='&capabilities="rebootDecoupled"&capabilities="RCDL"&capabilities="supportsFullHttpUrl"'
 
@@ -217,8 +213,8 @@ pci_upgrade_status=1
 pdri_upgrade_status=1
 peripheral_upgrade_status=1
 
-## stores timezone value
-zoneValue=""
+## Used for retry with direct_cdn
+D_CDN_TKN_RTY=0
 
 #$ TLS values and timeouts
 CURL_TLS_TIMEOUT=30
@@ -716,51 +712,6 @@ getLocalTime()
     timeValue=`date`
     echo "$timeValue"
 }    
-
-getTimeZone()
-{
-    swupdateLog "Retrieving the timezone value"
-    JSONPATH=/opt
-    if [ "$CPU_ARCH" == "x86" ]; then JSONPATH=/tmp; fi
-    counter=1
-    swupdateLog "Reading Timezone value from $JSONPATH/output.json file..."
-    while [ ! "$zoneValue" ]
-    do
-        swupdateLog "timezone retry:$counter"
-        if [ -f $JSONPATH/output.json ] && [ -s $JSONPATH/output.json ]; then
-            grep timezone $JSONPATH/output.json | cut -d ":" -f2 | sed 's/[\",]/ /g' > /tmp/.timeZone.txt
-        fi
-        
-        while read entry
-        do
-            zoneValue=`echo $entry | grep -v 'null'`
-            if [ ! -z "$zoneValue" ]; then
-                break
-            fi
-        done < /tmp/.timeZone.txt
-        
-        if [ $counter -eq 10 ]; then
-            swupdateLog "Timezone retry count reached the limit . Timezone data source is missing"
-            break;
-        fi
-        counter=`expr $counter + 1`
-        sleep 6
-    done
-
-    if [ ! "$zoneValue" ]; then
-        swupdateLog "Timezone value from $JSONPATH/output.json is empty, Reading from $TIMEZONEDST file..."
-        if [ -f $TIMEZONEDST ] && [ -s $TIMEZONEDST ]; then
-            zoneValue=`cat $TIMEZONEDST | grep -v 'null'`
-            swupdateLog "Got timezone using $TIMEZONEDST successfully, value:$zoneValue"
-        else
-            swupdateLog "$TIMEZONEDST file not found, Timezone data source is missing "
-        fi
-    else
-        swupdateLog "Got timezone using $JSONPATH/output.json successfully, value:$zoneValue"
-    fi
-    
-    echo "$zoneValue"
-}
 
 getFWVersion()
 {
@@ -2880,8 +2831,12 @@ swupdateLog "version = $(getFWVersion)"
 swupdateLog "buildtype = $(getBuildType)"
 swupdateLog "partnerId = $(getPartnerId)"
 
+#get timezone value
+WAREHOUSE_ENV="$RAMDISK_PATH/warehouse_mode_active"
 if [ ! -f $WAREHOUSE_ENV ]; then
-    getTimeZone
+    if [ -f ${RDK_PATH}/getTimeZone.sh ]; then
+        . ${RDK_PATH}/getTimeZone.sh
+    fi
 fi
 
 if [ "$(getModel)" != "RPI" ]; then

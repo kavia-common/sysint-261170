@@ -73,7 +73,6 @@ fi
 if [ -z $PERSISTENT_PATH ]; then
     PERSISTENT_PATH="/tmp"
 fi
-zoneValue=""
 
 export PATH=$PATH:/usr/bin:/bin:/usr/local/bin:/sbin:/usr/local/lighttpd/sbin:/usr/local/sbin
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/Qt/lib:/usr/local/lib
@@ -262,9 +261,6 @@ CB_BLOCK_FILENAME="/tmp/.lastcodebigfail_dcm"
 EnableOCSPStapling="/tmp/.EnableOCSPStapling"
 EnableOCSP="/tmp/.EnableOCSPCA"
 
-## Timezone file for all platforms Gram/Fles boxes.
-TIMEZONEDST="/opt/persistent/timeZoneDST"
-
 cron=""
 sleep_time=0
 PREVIOUS_CRON_FILE="/opt/.telemetry_previous_cron_file"
@@ -303,51 +299,6 @@ IsCodeBigBlocked()
         fi
     fi
     return $codebigret
-}
-
-getTimeZone()
-{
-  dcmLog "Retrieving the timezone value"
-  JSONPATH=/opt
-  if [ "$CPU_ARCH" == "x86" ]; then JSONPATH=/tmp; fi
-  counter=1
-  dcmLog "Reading Timezone value from $JSONPATH/output.json file..."
-  while [ ! "$zoneValue" ]
-  do
-      dcmLog "timezone retry:$counter"
-      if [ -f $JSONPATH/output.json ] && [ -s $JSONPATH/output.json ];then
-          grep timezone $JSONPATH/output.json | cut -d ":" -f2 | sed 's/[\",]/ /g' > /tmp/.timeZone.txt
-      fi
- 
-      while read entry
-      do
-          zoneValue=`echo $entry | grep -v 'null'`
-          if [ ! -z "$zoneValue" ]; then
-              break
-          fi
-      done < /tmp/.timeZone.txt
-
-      if [ $counter -eq 10 ];then
-          dcmLog "Timezone retry count reached the limit . Timezone data source is missing"
-          break;
-      fi
-      counter=`expr $counter + 1`
-      sleep 6
-  done
-
-  if [ ! "$zoneValue" ]; then
-      dcmLog "Timezone value from $JSONPATH/output.json is empty, Reading from $TIMEZONEDST file..."
-      if [ -f $TIMEZONEDST ] && [ -s $TIMEZONEDST ];then
-          zoneValue=`cat $TIMEZONEDST | grep -v 'null'`
-          dcmLog "Got timezone using $TIMEZONEDST successfully, value:$zoneValue"
-      else
-          dcmLog "$TIMEZONEDST file not found, Timezone data source is missing "
-      fi
-  else
-      dcmLog "Got timezone using $JSONPATH/output.json successfully, value:$zoneValue"
-  fi
-
-  echo "$zoneValue"
 }
 
 ## FW version from version.txt 
@@ -855,7 +806,10 @@ if [ "x$T2_ENABLE" == "xtrue" ]; then
 fi
 
 dcmLog "Waiting for IP"
-getTimeZone
+#get timezone value
+if [ -f ${RDK_PATH}/getTimeZone.sh ]; then
+    . ${RDK_PATH}/getTimeZone.sh
+fi
 loop=1
 counter=0
 while [ $loop -eq 1 ]
