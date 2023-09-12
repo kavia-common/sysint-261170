@@ -286,7 +286,9 @@ if [ -z "$RDKVFW_UPGRADER" ]; then
     RDKVFW_UPGRADER="false"
 fi
 
-target=$(tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.TargetProposition 2>&1)
+if [ "$WHOAMI_SUPPORT" == "true" ]; then
+    target=$(tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.TargetProposition 2>&1)
+fi
 
 # For Direct CDN using /firmware/stb interface
 direct_CDN=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.SWDLDirect.Enable 2>&1)

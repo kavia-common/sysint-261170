@@ -52,7 +52,7 @@ getReceiverId()
 
 getPartnerId()
 {
-    if [ "$PRODUCT" == "FLEX2" ]; then
+    if [ "$WHOAMI_SUPPORT" == "true" ]; then
         partnerName="$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.PartnerName 2>&1)"
         echo "$partnerName"
         return;
