@@ -19,7 +19,8 @@
 
 [Unit]
 Description=SSH Per-Connection Server
-After=network-online.target
+After=network-online.target checkforinterface.service
+Requires=checkforinterface.service
 
 [Service]
 Type=forking
