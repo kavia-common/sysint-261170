@@ -97,6 +97,7 @@ if [ -f /opt/secure/Apparmor_blocklist ];then rm -rf /opt/secure/Apparmor_blockl
 killall -s SIGKILL nrdPluginApp
 if [ -d /opt/netflix ]; then rm -rf /opt/netflix; fi
 if [ -d "${SD_CARD_MOUNT_PATH}/netflix" ]; then rm -rf "${SD_CARD_MOUNT_PATH}/netflix"; fi
+if [ -d "/media/apps/sky/packages/NetflixApp" ]; then rm -rf "/media/apps/sky/packages/NetflixApp"; fi
 # BT data cleanup
 if [ -d /opt/lib/bluetooth ]; then rm -rf /opt/lib/bluetooth; fi
 
