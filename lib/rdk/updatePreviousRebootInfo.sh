@@ -43,8 +43,10 @@ MAX_REBOOT_STRING="Box has rebooted 10 times"
 POWERON_STRING="POWER_ON"
 REBOOT_INFO_DIR="/opt/secure/reboot"
 REBOOT_INFO_FILE="/opt/secure/reboot/reboot.info"
+PARODUS_REBOOT_INFO_FILE="/opt/secure/reboot/parodusreboot.info"
 KEYPRESS_INFO_FILE="/opt/secure/reboot/keypress.info"
 PREVIOUS_REBOOT_INFO_FILE="/opt/secure/reboot/previousreboot.info"
+PREVIOUS_PARODUSREBOOT_INFO_FILE="/opt/secure/reboot/previousparodusreboot.info"
 PREVIOUS_HARD_REBOOT_INFO_FILE="/opt/secure/reboot/hardpower.info"
 PREVIOUS_KEYPRESS_INFO_FILE="/opt/secure/reboot/previouskeypress.info"
 STT_FLAG="/tmp/stt_received"
@@ -55,7 +57,6 @@ AMLOGIC_SYSFS_FILE="/sys/devices/platform/aml_pm/reset_reason"
 BRCM_REBOOT_FILE="/proc/brcm/previous_reboot_reason"
 RTK_REBOOT_FILE="/proc/cmdline"
 PARODUS_LOG="/opt/logs/parodus.log"
-PARODUS_REBOOTINFO_FILE="/tmp/.parodus_rebootInfoUpdated"
 
 #Use log framework to pring timestamp and source script name
 rebootLog()
@@ -95,9 +96,7 @@ setPreviousRebootInfo()
 
     rebootLog "Updating previous reboot reason in $PARODUS_LOG"
     echo "Updating previous reboot info to Parodus" >> $PARODUS_LOG
-    echo "PreviousRebootInfo:$timestamp,$customReason,$source,$reason" >> $PARODUS_LOG
-    #This file is to make sure update rebootInfo to parodus.log only once per reboot
-    touch $PARODUS_REBOOTINFO_FILE
+    echo "`/bin/timestamp`: $0: PreviousRebootInfo:$timestamp,$customReason,$source,$reason" >> $PARODUS_LOG
 
     # Set Hard Power reset time with timestamp
     if [ "$reason" == "HARD_POWER" ] || [ "$reason" == "POWER_ON_RESET" ] || [ "$reason" == "UNKNOWN_RESET" ] || [ ! -f "$PREVIOUS_HARD_REBOOT_INFO_FILE" ];then
@@ -543,6 +542,12 @@ if [ -f "$REBOOT_INFO_FILE" ];then
     rebootLog "New $REBOOT_INFO_FILE file found, Creating previous reboot info file..."
     cat $REBOOT_INFO_FILE
     mv $REBOOT_INFO_FILE $PREVIOUS_REBOOT_INFO_FILE
+    if [ -f "$PARODUS_REBOOT_INFO_FILE" ];then
+       rebootLog "New $PARODUS_REBOOT_INFO_FILE file found, updating parodus logfile..."
+       rebootinfo=`cat $PARODUS_REBOOT_INFO_FILE`
+       echo "`/bin/timestamp` $0: $rebootinfo" >> $PARODUS_LOG
+       mv $PARODUS_REBOOT_INFO_FILE $PREVIOUS_PARODUSREBOOT_INFO_FILE
+    fi   
 else
     rebootLog "$REBOOT_INFO_FILE file not found, Assigning default values..."
     # Set following variables to NULL before using them
