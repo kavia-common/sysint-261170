@@ -62,8 +62,9 @@ if [ -f /etc/os-release ];then
     /bin/systemctl stop xupnp.service
 
     if [ "$DEVICE_TYPE" != "mediaclient" ];then
-        /bin/systemctl stop cecdaemon.service
-        /bin/systemctl stop cecdevmgr.service
+	/bin/systemctl --quiet is-active cecdaemon.path && /bin/systemctl stop cecdaemon.path
+       	/bin/systemctl --quiet is-active cecdaemon.service && /bin/systemctl stop  cecdaemon.service
+	/bin/systemctl --quiet is-active cecdevmgr.service && /bin/systemctl stop  cecdevmgr.service
         /bin/systemctl stop xcal-device.path
         /bin/systemctl stop xcal-device.service
     else

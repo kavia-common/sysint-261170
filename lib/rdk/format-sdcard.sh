@@ -81,12 +81,10 @@ if [ $# -eq 0 ] ; then
         exit 1
 fi
 
-if [ -b ${SD_CARD_TSB_PART} ]
-then
+if [ -n "${SD_CARD_TSB_PART}" ] && [ -b ${SD_CARD_TSB_PART} ]; then
     checkAndFormat ${SD_CARD_TSB_PART}
 fi
 
-if [ -b ${SD_CARD_APP_PART} ]
-then
+if [ -n "${SD_CARD_APP_PART}" ] && [ -b ${SD_CARD_APP_PART} ]; then
     checkAndFormat ${SD_CARD_APP_PART}
 fi
