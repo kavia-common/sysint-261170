@@ -340,7 +340,6 @@ wifiReset()
   fi
   systemctl restart wifi.service
   if [ "$DEVICE_NAME" = "XI5" ] || [ "$DEVICE_NAME" = "XI6" ] || [ "$DEVICE_NAME" = "XiOne-SCB" ] || [ "$DEVICE_NAME" = "XiOne" ] ; then
-    systemctl restart virtual-wifi-iface.service
     systemctl restart moca.service
     systemctl restart xcal-device
     systemctl restart xupnp

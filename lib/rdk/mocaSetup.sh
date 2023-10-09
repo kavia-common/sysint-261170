@@ -44,11 +44,8 @@ startMocaProcess()
 {
     # alias command
     moca start
-    sleep 2
     # Starting moca initializations
-    echo "invoking /etc/zcip.script..." 
-    busybox zcip $interface /etc/zcip.script
-    sleep 3
+    sleep 5
     touch /tmp/moca_ip_acquired
     # Adding route to allow multicast packets to use eth1 - XONE-5190
     mocaif=`ifconfig | grep $interface`

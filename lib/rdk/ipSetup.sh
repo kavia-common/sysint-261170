@@ -60,14 +60,6 @@ getAutoIp()
 		autoIPTrunc=`echo $autoIP | cut -d "." -f1-2 `
 		if [ "$autoIPTrunc" = "169.254" ]; then
 			echo "`/bin/timestamp` $fileName:$LINENO : getAutoIp : Already having auto-ip so no zcip required  " >> $logsFile
-		else
-			busybox zcip $interface /etc/zcip.script
-			sleep 20
-			autoIP=`getIP`
-			echo "`/bin/timestamp` $fileName:$LINENO : getAutoIp : autoIP = $autoIP  " >> $logsFile
-			echo $autoIP
-			/etc/init.d/dropbear-service stop
-			/etc/init.d/dropbear-service start
 		fi
 	else
 		autoIP=`getIP`

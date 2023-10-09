@@ -66,10 +66,7 @@ checkForInterface()
    if [ -f /tmp/estb_ipv6 ]; then
        ipAddress=`ip addr show dev $interface | grep -i global | sed -e's/^.*inet6 \([^ ]*\)\/.*$/\1/;t;d'`
    else 
-   	   ret=`ifconfig | grep $interface | grep -v $interface:0`
-   	   if [ "$ret" ]; then
-          ipAddress=`ifconfig $interface |  grep inet | grep -v inet6 | grep -v localhost | grep -v 127.0.0.1 |tr -s ' '| cut -d ' ' -f3 | sed -e 's/addr://g'`
-       fi
+       ipAddress=`ip addr show dev $interface | grep -i global | sed -e's/^.*inet \([^ ]*\)\/.*$/\1/;t;d'`
   fi
 }
 
@@ -85,27 +82,20 @@ if [ "$DEVICE_TYPE" = "mediaclient" ]; then
       while [ $loop -eq 1 ]
       do
            if [ "$WIFI_INTERFACE" ] && [ ! "$ipAddress" ];then
-                 if [ -f /tmp/estb_ipv6 ];then
-                       checkForInterface "$WIFI_INTERFACE"
-                 else
-                       checkForInterface "$WIFI_INTERFACE:0"
-                 fi
+                 checkForInterface "$WIFI_INTERFACE"
                  if [ "$ipAddress" ]; then
                       ipAddress+=" "
-                      ipAddress+=`ifconfig $WIFI_INTERFACE:0 |grep inet | grep -v inet6 | grep -v localhost | grep -v 127.0.0.1 |tr -s ' '| cut -d ' ' -f3 | sed -e 's/addr://g'`
+                      ipAddress+=`ifconfig $WIFI_INTERFACE |grep inet | grep -v inet6 | grep -v localhost | grep -v 127.0.0.1 |tr -s ' '| cut -d ' ' -f3 | sed -e 's/addr://g'`
                       loop=0
                  fi
            fi
            Interface=`getMoCAInterface`
            if [ ! "$ipAddress" ];then
-                 if [ -f /tmp/estb_ipv6 ];then
-                       checkForInterface "$Interface"
-                 else
-                       checkForInterface "$Interface:0"
-                 fi
+                 checkForInterface "$Interface"
+
                  if [ "$ipAddress" ]; then
                       ipAddress+=" "
-                      ipAddress+=`ifconfig $Interface:0 |grep inet | grep -v inet6 | grep -v localhost | grep -v 127.0.0.1 |tr -s ' '| cut -d ' ' -f3 | sed -e 's/addr://g'`
+                      ipAddress+=`ifconfig $Interface |grep inet | grep -v inet6 | grep -v localhost | grep -v 127.0.0.1 |tr -s ' '| cut -d ' ' -f3 | sed -e 's/addr://g'`
                       loop=0
                  fi
            fi
