@@ -1025,43 +1025,28 @@ sendTLSRequest()
         TLSRet=$?
     elif [ "$1" == "SSR" ]; then
         swupdateLog "Attempting $TLS connection to SSR server"
-        if [ "$mTlsXConfDownload" == "true" ]; then
-            swupdateLog "Fetching MTLS credential for SSR"
-            MTLSCMD=""
-            if [ "$LONG_TERM_CERT" == "true" ]; then
-                MTLSCMD=`getMtlsCreds deviceInitiatedFWDnld.sh /etc/ssl/certs/cpe-clnt.xcal.tv.cert.pem /tmp/uydrgopwxyem`
-            else
-                MTLSCMD=`getMtlsCreds deviceInitiatedFWDnld.sh`
-            fi
-            swupdateLog "MTLS creds for SSR fetched"
-
-            COMMON_CURL_PARAMS="curl $TLS$MTLSCMD --connect-timeout $CURL_TLS_TIMEOUT"
-            if [ "$isThrottleEnabled" = "true" ] && [ ! -z "$VIDEO" ]; then
-               if [ "$cloudImmediateRebootFlag" != "true" ]; then
-                  swupdateLog "Video is Streaming. Hence, Setting the limit-rate to $TOPSPEED"
-                  CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" --limit-rate $TOPSPEED > $CURL_INFO"
-               else
-                  swupdateLog "Video is Streaming but cloudImmediateRebootFlag is true. Continuing with the Unthrottle mode"
-                  CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
-               fi
-            else
-               CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
-            fi
-
+        swupdateLog "Fetching MTLS credential for SSR"
+        MTLSCMD=""
+        if [ "$LONG_TERM_CERT" == "true" ]; then
+            MTLSCMD=`getMtlsCreds deviceInitiatedFWDnld.sh /etc/ssl/certs/cpe-clnt.xcal.tv.cert.pem /tmp/uydrgopwxyem`
         else
-            COMMON_CURL_PARAMS="curl $TLS --connect-timeout $CURL_TLS_TIMEOUT"
-            if [ "$isThrottleEnabled" = "true" ] && [ ! -z "$VIDEO" ]; then
-               if [ "$cloudImmediateRebootFlag" != "true" ]; then
-                  swupdateLog "Video is Streaming. Hence, Setting the limit-rate to $TOPSPEED"
-                  CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" --limit-rate $TOPSPEED > $CURL_INFO"
-               else
-                  swupdateLog "Video is Streaming but cloudImmediateRebootFlag is true. Continuing with the Unthrottle mode"
-                  CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
-               fi
-            else
-               CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
-            fi
+            MTLSCMD=`getMtlsCreds deviceInitiatedFWDnld.sh`
         fi
+        swupdateLog "MTLS creds for SSR fetched"
+
+        COMMON_CURL_PARAMS="curl $TLS$MTLSCMD --connect-timeout $CURL_TLS_TIMEOUT"
+        if [ "$isThrottleEnabled" = "true" ] && [ ! -z "$VIDEO" ]; then
+           if [ "$cloudImmediateRebootFlag" != "true" ]; then
+              swupdateLog "Video is Streaming. Hence, Setting the limit-rate to $TOPSPEED"
+              CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" --limit-rate $TOPSPEED > $CURL_INFO"
+           else
+              swupdateLog "Video is Streaming but cloudImmediateRebootFlag is true. Continuing with the Unthrottle mode"
+              CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
+           fi
+        else
+           CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
+        fi
+
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
            CURL_CMD="$CURL_CMD --cert-status"
         fi
