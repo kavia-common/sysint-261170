@@ -107,6 +107,7 @@ FW_STATE_VALIDATION_COMPLETE=5
 FW_STATE_PREPARING_TO_REBOOT=6
 FW_STATE_ONHOLD_FOR_OPTOUT=7
 FW_STATE_CRITICAL_REBOOT=8
+FW_STATE_NO_UPGRADE_REQUIRED=9
 
 #maintaince states
 MAINT_FWDOWNLOAD_COMPLETE=8
@@ -2164,13 +2165,13 @@ checkForValidPCIUpgrade ()
             swupdateLog "FW version of the standby image and the image to be upgraded are the same. No upgrade required."
             t2CountNotify "fwupgrade_not_required"
             updateFWDownloadStatus "$cloudProto" "No upgrade needed" "$cloudImmediateRebootFlag" "Versions Match" "$dnldVersion" "$cloudFWFile" "$runtime" "No upgrade needed" "$DelayDownloadXconf"
-            eventManager $FirmwareStateEvent $FW_STATE_DOWNLOAD_COMPLETE
+            eventManager $FirmwareStateEvent $FW_STATE_NO_UPGRADE_REQUIRED
             updateUpgradeFlag "remove"
         fi
     else
         swupdateLog "FW version of the active image and the image to be upgraded are the same. No upgrade required."
         updateFWDownloadStatus "$cloudProto" "No upgrade needed" "$cloudImmediateRebootFlag" "Versions Match" "$dnldVersion" "$cloudFWFile" "$runtime" "No upgrade needed" "$DelayDownloadXconf"
-        eventManager $FirmwareStateEvent $FW_STATE_DOWNLOAD_COMPLETE
+        eventManager $FirmwareStateEvent $FW_STATE_NO_UPGRADE_REQUIRED
         updateUpgradeFlag "remove"
     fi
 }
