@@ -748,7 +748,6 @@ scheduleSupplementaryServices() {
 
     #Check the value of 'UploadOnReboot' in DCMSettings.conf
     uploadCheck=`cat $OUTFILE | grep 'urn:settings:LogUploadSettings:UploadOnReboot' | cut -d '=' -f2 | sed 's/^"//' | sed 's/"$//'`
-    logUploadcron=`cat $OUTFILE | grep 'urn:settings:LogUploadSettings:UploadSchedule:cron' | cut -d '=' -f2 | sed 's/^"//' | sed 's/"$//'`
 
     if [ "$uploadCheck" == "true" ] && [ "$reboot_flag" == "0" ]; then
         dcmLog "The value of 'UploadOnReboot' is 'true', executing script uploadSTBLogs.sh"
@@ -758,13 +757,6 @@ scheduleSupplementaryServices() {
         nice  -n 19 /bin/busybox sh $RDK_PATH/uploadSTBLogs.sh $tftp_server 1 1 0 $upload_protocol $upload_httplink &
     else
         dcmLog "Nothing to do here for uploadCheck value = $uploadCheck"
-    fi
-    if [ -z "$logUploadcron" ] || [ "$logUploadcron" == "null" ]; then
-        dcmLog "Uploading logs as DCM response is either null or not present"
-        nice  -n 19 /bin/busybox sh $RDK_PATH/uploadSTBLogs.sh $tftp_server 1 1 0 $upload_protocol $upload_httplink &
-    else
-        dcmLog "'UploadSchedule:cron' is present setting cron jobs "
-        sh /lib/rdk/cronjobs_update.sh "update" "uploadSTBLogs.sh" "$logUploadcron nice -n 19 /bin/busybox sh $RDK_PATH/uploadSTBLogs.sh $tftp_server 0 1 0 $upload_protocol $upload_httplink"
     fi
 }
 
