@@ -96,7 +96,7 @@ setPreviousRebootInfo()
 
     rebootLog "Updating previous reboot reason in $PARODUS_LOG"
     echo "Updating previous reboot info to Parodus" >> $PARODUS_LOG
-    echo "`/bin/timestamp`: $0: PreviousRebootInfo:$timestamp,$customReason,$source,$reason" >> $PARODUS_LOG
+    echo "`/bin/timestamp`: $0: PreviousRebootInfo:$timestamp,$reason,$customReason,$source" >> $PARODUS_LOG
 
     # Set Hard Power reset time with timestamp
     if [ "$reason" == "HARD_POWER" ] || [ "$reason" == "POWER_ON_RESET" ] || [ "$reason" == "UNKNOWN_RESET" ] || [ ! -f "$PREVIOUS_HARD_REBOOT_INFO_FILE" ];then

@@ -104,7 +104,7 @@ setPreviousRebootInfo()
     echo "\"otherReason\":\"$other\"" >> $REBOOT_INFO_FILE
     echo "}" >> $REBOOT_INFO_FILE
 
-    echo "PreviousRebootInfo:$timestamp,$customReason,$source,$reason" >> $PARODUS_REBOOT_INFO_FILE
+    echo "PreviousRebootInfo:$timestamp,$reason,$customReason,$source" >> $PARODUS_REBOOT_INFO_FILE
     rebootLog "Updated Reboot Reason information in $REBOOT_INFO_FILE and $PARODUS_REBOOT_INFO_FILE"
 }
 
