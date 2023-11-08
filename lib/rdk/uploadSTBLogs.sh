@@ -1031,11 +1031,11 @@ if [ "$RRD_FLAG" -eq 1 ]; then
             exit 0
         else
             uploadLog "Uploading Logs through HTTP Failed!!!"
-            exit 1
+            exit 127
         fi
     else
         uploadLog "UploadProtocol is not HTTP"
-        exit 1
+        exit 127
     fi
 else
     uploadLog "Build Type: $BUILD_TYPE Log file: $LOG_FILE UploadProtocol: $UploadProtocol UploadHttpLink: $UploadHttpLink"
