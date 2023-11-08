@@ -41,7 +41,6 @@ if [ "x$RFC_ENABLE_SLAACSUPPORT_L" != "xfalse" ]; then
 
    forwardingenabled=`sysctl -n "net.ipv6.conf.$interface.forwarding"`
    if [ "$forwardingenabled" = "1" ]; then
-     # Flex2 specific
      sysctl -w "net.ipv6.conf.$interface.accept_ra=2"
    fi
 
