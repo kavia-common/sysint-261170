@@ -281,10 +281,10 @@ do
         if [ -n "$cron" ]; then
             if [ "x$SCRIPT_METHOD_DOWNLOAD" = "xfalse" ]; then
                 $XCONF_BIN $retry $triggerType >> /opt/logs/swupdate.log 2>&1 &
+                sleep 1
 # wait requires the child PID for $XCONF_BIN return value to be valid
                 cdlpid=`pidof rdkvfwupgrader`
                 wait $cdlpid
-                sleep 1    # because?
                 result=$?
                 if [ $result -eq 1 ]; then
                     swupdateLog "rdkvfwupgrader return 1 so exiting"
@@ -292,6 +292,14 @@ do
                 fi
                 if [ $result -ne 0 ]; then
                     swupdateLog "curl_result = $result, failover to script"
+		    # Below code is reuired when download is in progress and rdkvfwupgrader crashed.
+		    # In this case fall back to script is happening but it is exiting because flag is not removed
+		    if [ -f $dnldInProgressFlag ]; then
+			swupdateLog "rdkvfwupgrader fail or crashed. Clean $dnldInProgressFlag"
+			rm -rf $dnldInProgressFlag
+		    fi
+		    sed -i '/FwUpdateState|.*/d' $MIB_STATUS_FILE
+                    echo "FwUpdateState|Uninitialized" >> $MIB_STATUS_FILE
                     swupdateLog "Triggering failover to deviceInitiatedFWDnld.sh with no retries"
                     $SCRIPTFUNC 0 1 >> /opt/logs/swupdate.log 2>&1 &
                     wait
@@ -310,10 +318,10 @@ do
             swupdateLog "Failed to read  'urn:settings:CheckSchedule:cron' from /tmp/DCMSettings.conf."
             if [ "x$SCRIPT_METHOD_DOWNLOAD" = "xfalse" ]; then
                 $XCONF_BIN $retry $triggerType >> /opt/logs/swupdate.log 2>&1 &
+                sleep 1
 # wait requires the child PID for $XCONF_BIN return value to be valid
                 cdlpid=`pidof rdkvfwupgrader`
                 wait $cdlpid
-                sleep 1    # because?
                 result=$?
                 if [ $result -eq 1 ]; then
                     swupdateLog "rdkvfwupgrader return 1 so exiting"
@@ -321,6 +329,12 @@ do
                 fi
                 if [ $result -ne 0 ]; then
                     swupdateLog "curl_result = $result, failover to script"
+		    if [ -f $dnldInProgressFlag ]; then
+			swupdateLog "rdkvfwupgrader fail or crashed. Clean $dnldInProgressFlag"
+			rm -rf $dnldInProgressFlag
+		    fi
+		    sed -i '/FwUpdateState|.*/d' $MIB_STATUS_FILE
+                    echo "FwUpdateState|Uninitialized" >> $MIB_STATUS_FILE
                     swupdateLog "Triggering failover to deviceInitiatedFWDnld.sh with no retries"
                     $SCRIPTFUNC 0 1 >> /opt/logs/swupdate.log 2>&1 &
                     wait
@@ -346,10 +360,10 @@ done
 
 if [ "x$SCRIPT_METHOD_DOWNLOAD" = "xfalse" ]; then
     $XCONF_BIN $retry $triggerType >> /opt/logs/swupdate.log 2>&1 &
+    sleep 1
 # wait requires the child PID for $XCONF_BIN return value to be valid
     cdlpid=`pidof rdkvfwupgrader`
     wait $cdlpid
-    sleep 1    # because?
     result=$?
     if [ $result -eq 1 ]; then
         swupdateLog "rdkvfwupgrader return 1 so exiting"
@@ -357,6 +371,12 @@ if [ "x$SCRIPT_METHOD_DOWNLOAD" = "xfalse" ]; then
     fi
     if [ $result -ne 0 ]; then
         swupdateLog "curl_result = $result, failover to script"
+	if [ -f $dnldInProgressFlag ]; then
+	    swupdateLog "rdkvfwupgrader fail or crashed. Clean $dnldInProgressFlag"
+	    rm -rf $dnldInProgressFlag
+	fi
+	sed -i '/FwUpdateState|.*/d' $MIB_STATUS_FILE
+        echo "FwUpdateState|Uninitialized" >> $MIB_STATUS_FILE
         swupdateLog "Triggering failover to deviceInitiatedFWDnld.sh with no retries"
         $SCRIPTFUNC $retry $triggerType >> /opt/logs/swupdate.log 2>&1 &
         wait
