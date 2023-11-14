@@ -106,11 +106,11 @@
       "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.CDLDM.CDLModuleUrl" : "https://secure.ssr.coast.xcal.tv/cgi-bin/x1-sign-redirect.pl?K=10&F=stb_cdl"
    },
       "xglobal" : {
-         "ntpHost" : "time.xfinity.com",
-         "ntpHost2" : "",
-         "ntpHost3" : "",
-         "ntpHost4" : "",
-         "ntpHost5" : "",
+         "ntpHost" : "global-time.xfinity.com",
+         "ntpHost2" : "global-time1.xfinity.com",
+         "ntpHost3" : "global-time2.xfinity.com",
+         "ntpHost4" : "global-time3.xfinity.com",
+         "ntpHost5" : "global-time4.xfinity.com",
          "sdvIPV6AddressMapURL" : "",
          "scm-locations" : "http://edge.x1-discovery.xcr.comcast.net/tvp/controllers/${device.controller.id}/locations.xml",
          "scm-locations-bu" : "http://edge.stb-fds.xcr.comcast.net/tvp/locations/${device.controller.id}/locations.xml",
