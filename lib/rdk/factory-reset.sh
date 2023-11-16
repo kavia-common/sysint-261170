@@ -153,7 +153,7 @@ if [ -d /opt/corefiles ]; then rm -rf /opt/corefiles/*;fi
 if [ -d /opt/corefiles_back ]; then rm -rf /opt/corefiles_back/*;fi
 if [ -d /opt/secure/corefiles ]; then rm -rf /opt/secure/corefiles/*;fi
 if [ -d /opt/secure/corefiles_back ]; then rm -rf /opt/secure/corefiles_back/*;fi
-if [ -d /opt/.gstreamer ]; then rm -rf /opt/.gstreamer; fi
+if [ -e /opt/.gstreamer ]; then rm -rf /opt/.gstreamer; fi
 if [ -d /opt/ds ]; then rm -rf /opt/ds/*;fi
 if [ -f /opt/hn_service_settings.conf ]; then rm -f /opt/hn_service_settings.conf;fi
 if [ -f /opt/lof.eth1 ]; then rm -f /opt/lof.eth1;fi
@@ -210,7 +210,7 @@ if [ -d /opt/secure/RFC ]; then rm -rf /opt/secure/RFC; fi
 
 # Kill the nrdPluginApp first, else the /opt/netflix would be re-created by this process.
 killall -s SIGKILL nrdPluginApp
-if [ -d /opt/netflix ]; then rm -rf /opt/netflix; fi
+if [ -e /opt/netflix ]; then rm -rf /opt/netflix; fi
 if [ -d "${SD_CARD_MOUNT_PATH}/netflix" ]; then rm -rf "${SD_CARD_MOUNT_PATH}/netflix"; fi
 # BT data cleanup
 if [ -d /opt/lib/bluetooth ]; then rm -rf /opt/lib/bluetooth; fi

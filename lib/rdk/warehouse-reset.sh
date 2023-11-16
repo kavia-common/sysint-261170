@@ -106,7 +106,7 @@ if [ -d /opt/QT ]; then rm -rf /opt/QT/*; fi
 if [ -d /opt/QT/.sparkStorage ]; then rm -rf /opt/QT/.sparkStorage; fi
 if [ -d "${SD_CARD_MOUNT_PATH}/QT/.sparkStorage" ]; then rm -rf "${SD_CARD_MOUNT_PATH}/QT/.sparkStorage"; fi
 if [ -d /opt/data ];then rm -rf /opt/data;fi
-if [ -d /opt/.gstreamer ]; then rm -rf /opt/.gstreamer; fi
+if [ -e /opt/.gstreamer ]; then rm -rf /opt/.gstreamer; fi
 if [ -d /opt/persistent/dvr ]; then rm -rf /opt/persistent/dvr; fi
 if [ -d /opt/etc ];then rm -rf /opt/etc;fi
 if [ -f /opt/tmtryoptout ];then rm -rf /opt/tmtryoptout ; fi
@@ -166,7 +166,7 @@ if [ -d /mnt/nvram2/authService ]; then rm -rf /mnt/nvram2/authService/*; fi
 # project red cleanup
 # XRE-9970: Kill the nrdPluginApp first, else the /opt/netflix would be re-created by this process.
 killall -s SIGKILL nrdPluginApp
-if [ -d /opt/netflix ]; then rm -rf /opt/netflix; fi
+if [ -e /opt/netflix ]; then rm -rf /opt/netflix; fi
 if [ -d "${SD_CARD_MOUNT_PATH}/netflix" ]; then rm -rf "${SD_CARD_MOUNT_PATH}/netflix"; fi
 if [ -d "/media/apps/sky/packages/NetflixApp" ]; then rm -rf "/media/apps/sky/packages/NetflixApp"; fi
 # remove only store-mode-video files if SDCARD path is non empty and exits
