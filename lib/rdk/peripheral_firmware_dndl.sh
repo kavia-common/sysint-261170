@@ -666,7 +666,7 @@ if [ "x$1" == "xrdkvfwapptrigger" ]; then
     peripheralFW=$3
     usecodebig=$4
     swupdateLog "Triggering Peripheral Download from rdkvfwupgrader $clFWLoc $peripheralFW $usecodebig"
-    getPeripheralFirmwares "$clFWLoc" "$peripheralFW" "$usecodebig"
+    getPeripheralFirmwares "$clFWLoc" "$peripheralFW" "$usecodebig" "false" 0
     upgrade_status=$?
     swupdateLog "Triggering Peripheral Download from rdkvfwupgrader done status $upgrade_status "
     exit $upgrade_status
