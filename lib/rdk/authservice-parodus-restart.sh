@@ -19,7 +19,7 @@
 ##############################################################################
 
 echo "`date`: Restarting the service: restart-parodus.service ..!"
-/bin/systemctl restart parodus.service
+/bin/systemctl restart parodus.service &
 
 rm -rf /tmp/authservice_parodus_restart
-
+exit 0
