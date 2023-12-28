@@ -2357,7 +2357,8 @@ processJsonResponse()
     fi
 
     cloudfile_model=`echo $cloudFWFile | cut -d '_' -f1`
-    if [[ "$cloudfile_model" != *"$MODEL_NUM"* ]]; then
+    cloudPdrifile_model=`echo $cloudPDRIVersion | cut -d '_' -f1`
+    if [[ "$cloudfile_model" != *"$MODEL_NUM"* ]] || [[ -n "$cloudPDRIVersion" ]] && [[ "$cloudPdrifile_model" != *"$MODEL_NUM"* ]]; then
         swupdateLog "Image configured is not of model $MODEL_NUM.. Skipping the upgrade"
         swupdateLog "Exiting from Image Upgrade process..!"
         updateFWDownloadStatus "$cloudProto" "Failure" "$cloudImmediateRebootFlag" "Cloud FW Version is invalid" "$cloudFWVersion" "$cloudFWFile" "$runtime" "Failed" "$DelayDownloadXconf"
