@@ -30,6 +30,10 @@ if [ -f /lib/rdk/t2Shared_api.sh ]; then
     source /lib/rdk/t2Shared_api.sh
 fi
 
+if [ -f $RDK_PATH/exec_curl_mtls.sh ]; then
+        source $RDK_PATH/exec_curl_mtls.sh
+fi
+
 if [ "$DEVICE_TYPE" != "mediaclient" ]; then
     . $RDK_PATH/interfaceCalls.sh
     . $RDK_PATH/commonUtils.sh
@@ -82,7 +86,7 @@ upload_flag="true"
 prevUploadFlag=0
 EnableOCSPStapling="/tmp/.EnableOCSPStapling"
 EnableOCSP="/tmp/.EnableOCSPCA"
-
+HTTP_CODE=/tmp/logupload_http_code
 # Log upload states
 LOG_UPLOAD_SUCCESS=0
 LOG_UPLOAD_FAILED=1
@@ -199,7 +203,7 @@ checkXpkiMtlsBasedLogUpload()
         dycredpath="/opt/lxy"
     fi
 
-    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 ] && [ "$MODEL_NUM" != "SX022AN" ]; then
+    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
         useXpkiMtlsLogupload="true"
     else
         useXpkiMtlsLogupload="false"
@@ -456,54 +460,19 @@ sendTLSSSRRequest()
     uploadLog "Attempting $TLS connection to SSR server"
     checkXpkiMtlsBasedLogUpload
 
-        uploadLog "Log Upload requires Mutual Authentication"
-        if [ "$useXpkiMtlsLogupload" == "true" ]; then
-            msg_tls_source="mTLS certificate from xPKI"
-            uploadLog "Connect with $msg_tls_source"
-            CURL_CMD="curl --cert-type P12 --cert /opt/certs/devicecert_1.pk12:$(/usr/bin/rdkssacli "{STOR=GET,SRC=kquhqtoczcbx,DST=/dev/stdout}") -w '%{http_code} %{remote_ip} %{remote_port}\n' -d \"filename=$1\" $URLENCODE_STRING -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout $CURL_TLS_TIMEOUT -m 10"
-        elif [ -f /etc/ssl/certs/cpe-clnt.xcal.tv.cert.pem ]  && [ "$MODEL_NUM" == "SX022AN" ]; then
-            msg_tls_source="mTLS certificate from RDK-CA"
-            uploadLog "Connect with $msg_tls_source"
-            if [ ! -f /usr/bin/GetConfigFile ]; then
-                uploadLog "Error: GetConfigFile Not Found"
-                exit 127
-            fi
-            ID="/tmp/uydrgopwxyem"
-            if [ ! -f "$ID" ]; then
-                GetConfigFile $ID
-            fi
-            if [ ! -f "$ID" ]; then
-                uploadLog "Error: Getconfig file failed"
-            fi
-            CURL_CMD="curl --key /tmp/uydrgopwxyem --cert /etc/ssl/certs/cpe-clnt.xcal.tv.cert.pem -w '%{http_code} %{remote_ip} %{remote_port}\n' -d \"filename=$1\" $URLENCODE_STRING -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout $CURL_TLS_TIMEOUT -m 10"
-        elif [ -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
-            msg_tls_source="mTLS using static xpki certificate"
-            uploadLog "Connect with $msg_tls_source"
-            if [ ! -f /usr/bin/GetConfigFile ]; then
-                uploadLog "Error: GetConfigFile Not Found"
-                exit 127
-            fi
-            ID="/tmp/.cfgStaticxpki"
-            if [ ! -f "$ID" ]; then
-                GetConfigFile $ID
-            fi
-            if [ ! -f "$ID" ]; then
-                uploadLog "Error: Getconfig file failed"
-            fi
-            CURL_CMD="curl --cert-type P12 --cert /etc/ssl/certs/staticXpkiCrt.pk12:$(cat $ID) -w '%{http_code} %{remote_ip} %{remote_port}\n' -d \"filename=$1\" $URLENCODE_STRING -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout $CURL_TLS_TIMEOUT -m 10"
-            UPTIME=$(cut -d' ' -f1 /proc/uptime)
-            uploadLog "xPKIStaticCert: /etc/ssl/certs/staticDeviceCert.pk12 uptime $UPTIME seconds"
-            if [ -f /lib/rdk/t2Shared_api.sh ]; then
-                t2ValNotify "SYS_INFO_xPKI_Static_Fallback" "xPKIStaticCert: /etc/ssl/certs/staticDeviceCert.pk12 uptime $UPTIME seconds,$0"
-            fi
-        fi
-
+    uploadLog "Log Upload requires Mutual Authentication"
+    if [ "$useXpkiMtlsLogupload" == "true" ]; then
+          msg_tls_source="mTLS certificate from xPKI"
+          uploadLog "Connect with $msg_tls_source"
+          CURL_CMD="-w '%{http_code} %{remote_ip} %{remote_port}\n' -d \"filename=$1\" $URLENCODE_STRING -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout $CURL_TLS_TIMEOUT -m 10"
+    fi
     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
         CURL_CMD="$CURL_CMD --cert-status"
     fi
-    uploadLog "CURL_CMD: `echo "$CURL_CMD" | sed -e 's#devicecert_1.*-w#devicecert_1.pk12<hidden key> -w#g' | sed -e 's#staticXpkiCrt.*-w#staticXpkiCrt.pk12<hidden key> -w#g'`"
-    eval $CURL_CMD > $CURL_INFO
-    TLSRet=$?
+    if [ "$useXpkiMtlsLogupload" == "true" ]; then
+          TLSRet=` exec_curl_mtls "$CURL_CMD" "uploadLog"`
+          cat $HTTP_CODE > $CURL_INFO
+    fi
     FQDN=`echo "$CLOUD_URL" |awk -F/ '{print $3}'`
     http_code=$(awk '{print $1}' $CURL_INFO)
     server_ip=$(awk '{print $2}' $CURL_INFO)
