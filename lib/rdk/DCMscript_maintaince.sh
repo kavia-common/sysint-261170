@@ -344,12 +344,12 @@ getBuildType()
    echo $BUILD_TYPE
 }
 
-## Get Target Proposition
-getTargetProposition()
+## Get Os Class
+getOsClass()
 {
     if [ "$WHOAMI_SUPPORT" == "true" ]; then
-        target=$(tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.TargetProposition 2>&1)
-        echo $target
+        osClass=$(tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.OsClass 2>&1)
+        echo $osClass
     fi
 }
 
@@ -523,7 +523,7 @@ sendHttpRequestToServer()
     FILENAME=$1
     URL=$2
     #Create json string
-    JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$(getECMMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&timezone='$zoneValue'&partnerId='$(getPartnerId)'&targetProposition='$(getTargetProposition)'&accountId='$(getAccountId)'&experience='$(getExperience)'&version=2'
+    JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$(getECMMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&timezone='$zoneValue'&partnerId='$(getPartnerId)'&osClass='$(getOsClass)'&accountId='$(getAccountId)'&experience='$(getExperience)'&version=2'
     #echo JSONSTR: $JSONSTR
 
     export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/lib:/usr/local/lib
