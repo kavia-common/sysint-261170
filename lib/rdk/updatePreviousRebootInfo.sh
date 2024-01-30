@@ -518,7 +518,7 @@ if [ ! -d $REBOOT_INFO_DIR ]; then
     mkdir $REBOOT_INFO_DIR
 fi
 
-if [ "$SOC" = "RTK" ] || [ "$RDK_PROFILE" = "TV" ]; then 
+if [ "$RDK_PROFILE" = "TV" ]; then
     # Check to see if we already have the entry in the log
     prevReboot=`grep "PreviousRebootReason" $KERNEL_LOG_FILE`
     if [  -z "$prevReboot" ]; then
@@ -645,6 +645,30 @@ else
     fi
     #Update reboot information in /opt/secure/reboot/previousreboot.info file
     setPreviousRebootInfo "$rebootTime" "$rebootInitiatedBy" "$rebootReason" "$customReason" "$otherReason"
+fi
+
+if [ "$SOC" = "RTK" ]; then
+    prevrebootreason=""
+    if [ ! -z "$rebootReason" ]; then
+        # we have reboot reason now, just print it
+        echo "PreviousRebootReason: $rebootReason" >> $KERNEL_LOG_FILE
+        prevrebootreason="$rebootReason"
+    elif [ -f "$PREVIOUS_REBOOT_INFO_FILE" ] && [[ $(grep '\"reason\"' $PREVIOUS_REBOOT_INFO_FILE) ]]; then
+        # Try to get reboot reason from PREVIOUS_REBOOT_INFO_FILE
+        prevrebootreason=`grep '\"reason\"' $PREVIOUS_REBOOT_INFO_FILE | cut -d',' -f1 | cut -d':' -f2 | cut -d'"' -f2`
+        rebootLog "Get previous reboot reason from $PREVIOUS_REBOOT_INFO_FILE - prevrebootreason: $prevrebootreason"
+        if [ ! -z "$prevrebootreason" ]; then
+            echo "PreviousRebootReason: $prevrebootreason" >> $KERNEL_LOG_FILE
+        fi
+    fi
+
+    # if we didn't any reboot reason yet.
+    if [ -z "$prevrebootreason" ]; then
+        rebootLog "Get reboot reason from get-reboot-reason.sh..."
+        if [ -f /lib/rdk/get-reboot-reason.sh ]; then
+            sh /lib/rdk/get-reboot-reason.sh >> $KERNEL_LOG_FILE
+        fi
+    fi
 fi
 
 # Keypress information
