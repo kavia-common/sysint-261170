@@ -33,6 +33,10 @@ if [ -f /lib/rdk/t2Shared_api.sh ]; then
         source /lib/rdk/t2Shared_api.sh
 fi
 
+if [ -f $RDK_PATH/exec_curl_mtls.sh ]; then
+        source $RDK_PATH/exec_curl_mtls.sh
+fi
+
 T2_0_APP="telemetry2_0"
 # Input for random sleep time calculation
 sleep_time=$1
@@ -458,24 +462,21 @@ sendDirectTelemetryRequest()
         cert=`getMtlsCreds dca_utility.sh`
     fi
     dcaLog "MTLS creds for Log Upload fetched"
-    if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
-        CURL_CMD="curl $TLS$cert -w '%{http_code}\n' -H \"Accept: application/json\" -H \"Content-type: application/json\" -X POST -d '$1' -o \"$HTTP_FILENAME\" \"$DCA_UPLOAD_URL\" --cert-status --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT"
-        HTTP_CODE=`curl $TLS$cert -w '%{http_code}\n' -H "Accept: application/json" -H "Content-type: application/json" -X POST -d  "$1" -o "$HTTP_FILENAME" "$DCA_UPLOAD_URL" --cert-status --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT`
-        TLSRet=$?
-        FQDN=`echo "$DCA_UPLOAD_URL" | awk -F/ '{print $3}'`
-    elif [ "$mTLS_RPI" == "true" ] ; then
+    if [ "$mTLS_RPI" == "true" ] ; then
         dcaLog " RPI_DCA_CURL_IN_PROGRESS"
         CURL_CMD="curl --cert-type pem --key /tmp/xconf-file.tmp --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem -w '%{http_code}\n' -H \"Accept: application/json\" -H \"Content-type: application/json\" -X POST -d '$1' -o \"$HTTP_FILENAME\" \"$DCA_UPLOAD_URL\" --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT"
         HTTP_CODE=`curl --cert-type pem --key /tmp/xconf-file.tmp --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem  -w '%{http_code}\n' -H "Accept: application/json" -H "Content-type: application/json" -X POST -d  "$1" -o "$HTTP_FILENAME" "$DCA_UPLOAD_URL" --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT`
+        dcaLog "dca$2: CURL_CMD: `echo "$CURL_CMD" | sed -e 's#devicecert_1.*-w#devicecert_1.pk12<masked> -w#g' | sed -e 's#devicecert_2.*-w#devicecert_2.pk12<hidden key> -w#g'| sed -e 's#staticXpkiCrt.*-w#staticXpkiCrt.pk12<masked> -w#g'`"
     else
-        CURL_CMD="curl $TLS$cert -w '%{http_code}\n' -H \"Accept: application/json\" -H \"Content-type: application/json\" -X POST -d '$1' -o \"$HTTP_FILENAME\" \"$DCA_UPLOAD_URL\" --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT"
-        HTTP_CODE=`curl $TLS$cert -w '%{http_code}\n' -H "Accept: application/json" -H "Content-type: application/json" -X POST -d  "$1" -o "$HTTP_FILENAME" "$DCA_UPLOAD_URL" --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT`
-        TLSRet=$?
+        if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
+             CURL_CMD="$TLS -w '%{http_code}\n' -H \"Accept: application/json\" -H \"Content-type: application/json\" -X POST -d '$1' -o \"$HTTP_FILENAME\" \"$DCA_UPLOAD_URL\" --cert-status --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT"
+        else
+             CURL_CMD="$TLS -w '%{http_code}\n' -H \"Accept: application/json\" -H \"Content-type: application/json\" -X POST -d '$1' -o \"$HTTP_FILENAME\" \"$DCA_UPLOAD_URL\" --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT"
+        fi
+        TLSRet=` exec_curl_mtls "$CURL_CMD" "dcaLog"`
         FQDN=`echo "$DCA_UPLOAD_URL" | awk -F/ '{print $3}'`
     fi
  
-    dcaLog "dca$2: CURL_CMD: `echo "$CURL_CMD" | sed -e 's#devicecert_1.*-w#devicecert_1.pk12<masked> -w#g' | sed -e 's#staticXpkiCrt.*-w#staticXpkiCrt.pk12<masked> -w#g'`"
-
     case $TLSRet in
         35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
             tlsLog "CERTERR, DCA, $TLSRet, $FQDN"
