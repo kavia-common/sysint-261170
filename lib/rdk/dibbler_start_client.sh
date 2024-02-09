@@ -58,8 +58,6 @@ echo "1" > /proc/sys/net/ipv6/conf/$ifce/accept_ra_defrtr
 
 sysctl -w "net.ipv6.conf.$ifce.accept_ra=2"
 sysctl -w "net.ipv6.conf.$ifce.accept_ra_defrtr=1"
-sysctl -w "net.ipv6.conf.$ifce.disable_ipv6=1"
-sysctl -w "net.ipv6.conf.$ifce.disable_ipv6=0"
 
 sleep 2
 sed -i "s/RDK-ESTB-IF/${ifce}/g"  $DHCP_CONFIG_FILE_RUNTIME
