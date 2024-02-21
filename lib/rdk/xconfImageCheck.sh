@@ -384,33 +384,24 @@ checkAndPopulateStateRedDetails()
     case $curlReturnValue in
     35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
         echo "checkAndPopulateStateRedDetails: Curl SSL/TLS error ($curlReturnValue). Populate FILENAME with stateRed details!!!"
-        if [ -f /etc/ssl/certs/statered.pem ]; then
+        if [ -f /etc/ssl/certs/RedRecovery.p12 ]; then
             if [ ! -f /usr/bin/GetConfigFile ]; then
                 echo "Error: State Red GetConfigFile Not Found"
                 redflagset=0
                 exit 127
             fi
-            ID="/tmp/stateredidx"
-            if [ ! -f $ID ]; then
-                GetConfigFile $ID
-            fi
-            if [ -f $ID ]; then
                 if [ "$1" == "XCONF" ]; then
-                    CURL_CMD="curl -vv $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
+                    redpc=$(GetConfigFile /tmp/stateredxpki stdout)
+                    CURL_CMD="curl -vv $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12:$redpc --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
                 else
                     echo "Error: State Red Valid [$1] Configuation value not passed"
                 fi
                 if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                     CURL_CMD="$CURL_CMD --cert-status"
                 fi
-                echo "State Red Recovery CURL_CMD: [$CURL_CMD]"
+                echo "State Red Recovery CURL_CMD: [`echo "$CURL_CMD" | sed -e 's#RedRecovery.p12[^[:space:]]\+#RedRecovery.p12<hidden key>#g'`]"
                 eval $CURL_CMD > $HTTP_CODE
                 TLSRet=$?
-            else
-                echo "Error: State Red Recovery config not found"
-                redflagset=0
-                exit 127
-            fi
         else
             echo "Error: State Red Recovery, cert not found"
             redflagset=0

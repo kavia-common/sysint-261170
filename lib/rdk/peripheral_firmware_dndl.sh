@@ -311,27 +311,19 @@ sendTLSRequestForImageDownload()
     if [ "0x$stateRed" == "0x1" ]; then
         swupdateLog  "Peripheral Upgrade attempting MTLS connection to XCONF server"
 
-        if [ -f /etc/ssl/certs/statered.pem ]; then
+        if [ -f /etc/ssl/certs/RedRecovery.p12 ]; then
             if [ ! -f /usr/bin/GetConfigFile ]; then
                 swupdateLog "Error: State Red GetConfigFile Not Found"
                 exit 127
             fi
-            ID="/tmp/stateredidx"
-            if [ ! -f $ID ]; then
-                GetConfigFile $ID
-            fi
-            if [ -f $ID ]; then
                 if [ "$direct_CDN" = "true" ] && [ $CDL_SERVER_OVERRIDE != 1 ]; then
                     cmd="curl -vv --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
                     swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [$cmd]"
                 else
-                    cmd="curl -vv $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
-                    swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [$cmd]"
+                    redpc=$(GetConfigFile /tmp/stateredxpki stdout)
+                    cmd="curl -vv $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12:$redpc --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
+                    swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [`echo "$cmd" | sed -e 's#RedRecovery.p12[^[:space:]]\+#RedRecovery.p12<hidden key>#g'`]"
 		fi
-            else
-                swupdateLog "Error: State Red Recovery config not found"
-                exit 127
-            fi
         else
             stateRedlog "Error: State Red Recovery, cert not found"
             exit 127

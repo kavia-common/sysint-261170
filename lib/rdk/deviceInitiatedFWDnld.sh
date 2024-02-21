@@ -888,19 +888,15 @@ sendTLSRequest()
     if [ "0x$stateRed" == "0x1" ]; then
         stateRedlog "state red recovery attempting MTLS connection to XCONF server"
 
-        if [ -f /etc/ssl/certs/statered.pem ]; then
+        if [ -f /etc/ssl/certs/RedRecovery.p12 ]; then
             if [ ! -f /usr/bin/GetConfigFile ]; then
                 stateRedlog "Error: State Red GetConfigFile Not Found"
                 exit 127
             fi
-            ID="/tmp/stateredidx"
-            if [ ! -f $ID ]; then 
-                GetConfigFile $ID
-            fi
-            if [ -f $ID ]; then
                 if [ "$1" == "XCONF" ]; then
-                    CURL_CMD="curl $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
-                    stateRedlog "State Red Recovery CURL_CMD: [$CURL_CMD]"
+                    redpc=$(GetConfigFile /tmp/stateredxpki stdout)
+                    CURL_CMD="curl $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12:$redpc --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
+                    stateRedlog "State Red Recovery CURL_CMD: [`echo "$CURL_CMD" | sed -e 's#RedRecovery.p12[^[:space:]]\+#RedRecovery.p12<hidden key>#g'`]"
                     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                         CURL_CMD="$CURL_CMD --cert-status"
                     fi
@@ -941,12 +937,13 @@ sendTLSRequest()
                     swupdateLog "Curl return code : $TLSRet, http code: $http_code"
                 elif  [ "$1" == "SSR" ]; then
                     mtls_curl=0
-                    CURL_CMD="curl $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
+		    redpc=$(GetConfigFile /tmp/stateredxpki stdout)
+                    CURL_CMD="curl $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12:$redpc --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
                     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                         CURL_CMD="$CURL_CMD --cert-status"
                     fi
                     FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
-                    stateRedlog "State Red Recovery CURL_CMD: [$FULL_IMG_CURL_CMD]"
+                    stateRedlog "State Red Recovery CURL_CMD: [`echo "$FULL_IMG_CURL_CMD" | sed -e 's#RedRecovery.p12[^[:space:]]\+#RedRecovery.p12<hidden key>#g'`]"
 		    if [ "x$PDRI_UPGRADE" != "xpdri" ]; then
 		        # Deleting all file start with MODEL_NUM other than $UPGRADE_FILE and ChunkFile
 		        ls | grep -Ev "^$UPGRADE_FILE|^$chunkFile"  | grep -i $MODEL_NUM | xargs rm -rf
@@ -989,10 +986,6 @@ sendTLSRequest()
                 if [ "0x$TLSRet" == "0x0" ] ; then
                     tlsLog "StateRed Recovery Successful!!"
                 fi
-            else
-                stateRedlog "Error: State Red Recovery config not found"
-                exit 127
-            fi
         else
             stateRedlog "Error: State Red Recovery, cert not found"
             exit 127
