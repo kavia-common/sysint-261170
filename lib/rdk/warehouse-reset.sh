@@ -196,6 +196,9 @@ if [ -L /opt/www/htmldiag2 ]; then rm -f /opt/www/htmldiag2; fi
 
 rm -rf /opt/secure/securityagent
 
+# clear systemd settings
+if [ -d /opt/systemd ]; then rm -rf /opt/systemd; fi
+
 #Removing CPG and related data from writable directories
 if [ -f /etc/lxy.conf ];then
     LXYDBNAME="$(grep '^NAME=' /etc/lxy.conf | sed -e 's/NAME=//')"

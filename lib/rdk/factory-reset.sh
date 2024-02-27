@@ -208,6 +208,9 @@ fi
 if [ -d /opt/RFC ]; then rm -rf /opt/RFC; fi
 if [ -d /opt/secure/RFC ]; then rm -rf /opt/secure/RFC; fi
 
+# clear systemd settings
+if [ -d /opt/systemd ]; then rm -rf /opt/systemd; fi
+
 # Kill the nrdPluginApp first, else the /opt/netflix would be re-created by this process.
 killall -s SIGKILL nrdPluginApp
 if [ -e /opt/netflix ]; then rm -rf /opt/netflix; fi
