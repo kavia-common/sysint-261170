@@ -111,6 +111,10 @@ fi
 # update the new cron entries to root cron
 crontab $current_cron_file -c /var/spool/cron/
 
-rm -rf /tmp/.cronjob.LCK
+# add flock -u to unlock the file descriptor before removing the file 
+flock -u 8
+# do not remove the file as this can cause race conditions 
+# rm -rf /tmp/.cronjob.LCK
+
 echo "Exiting cronjobs_update.sh" >> $log_file
 exit 0
