@@ -168,7 +168,8 @@ if [ -d /mnt/nvram2/authService ]; then rm -rf /mnt/nvram2/authService/*; fi
 killall -s SIGKILL nrdPluginApp
 if [ -e /opt/netflix ]; then rm -rf /opt/netflix; fi
 if [ -d "${SD_CARD_MOUNT_PATH}/netflix" ]; then rm -rf "${SD_CARD_MOUNT_PATH}/netflix"; fi
-if [ -d "/media/apps/sky/packages/NetflixApp" ]; then rm -rf "/media/apps/sky/packages/NetflixApp"; fi
+# Remove apps data
+if [ -d "/media/apps/sky" ]; then rm -rf "/media/apps/sky"; fi
 # remove only store-mode-video files if SDCARD path is non empty and exits
 if [ -d "$SD_CARD_APP_MOUNT_PATH" ]; then
     find "$SD_CARD_APP_MOUNT_PATH" -mindepth 1 -maxdepth 1 -name 'store-mode-video' -exec rm -rf {} \;
