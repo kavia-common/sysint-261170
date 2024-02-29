@@ -19,6 +19,7 @@
 
 [Unit]
 Description=NTP event 
+ConditionPathExists=/tmp/clock-event
 
 [Service]
 Type=oneshot
