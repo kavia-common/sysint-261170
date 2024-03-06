@@ -60,6 +60,12 @@ if [ -z $LOG_PATH ]; then
     LOG_PATH="/opt/logs/"
 fi
 
+if [ -f $RDK_PATH/exec_curl_mtls.sh ]; then
+     source $RDK_PATH/exec_curl_mtls.sh
+else
+     exit 1
+fi
+
 TLS_LOG_FILE="$LOG_PATH/tlsError.log"
 
 tlsLog()
@@ -127,7 +133,7 @@ else
     dycredpath="/opt/lxy"
 fi
 
-if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 ]; then
+if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
     useXpkiMtlsLogupload="true"
 else
     useXpkiMtlsLogupload="false"
@@ -338,47 +344,27 @@ sendTLSRequest()
 
         if [ "$mTLS_RPI" == "true" ] ; then
             CURL_CMD="curl -vv --cert-type pem --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem --key /tmp/xconf-file.tmp -w '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout 10 -m 10"
-
-        else
-            if [ $useXpkiMtlsLogupload == "true" ]; then
-                CURL_CMD="curl $TLS --cert-type P12 --cert /opt/certs/devicecert_1.pk12:$(/usr/bin/rdkssacli "{STOR=GET,SRC=kquhqtoczcbx,DST=/dev/stdout}") --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
-            else    
-                if [ -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
-                    if [ ! -f /usr/bin/GetConfigFile ]; then
-                        echo "Error: GetConfigFile Not Found"
-                        exit 127
-                    fi
-                    ID="/tmp/.cfgStaticxpki"
-                    if [ ! -f "$ID" ]; then
-                        GetConfigFile $ID
-                    fi
-                    if [ ! -f "$ID" ]; then
-                        echo "Error: Getconfig file failed"
-                    fi
-                    CURL_CMD="curl $TLS --cert-type P12 --cert /etc/ssl/certs/staticXpkiCrt.pk12:$(cat $ID) --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
-                    UPTIME=$(cut -d' ' -f1 /proc/uptime)
-                    echo "xPKIStaticCert: /etc/ssl/certs/staticDeviceCert.pk12 uptime $UPTIME seconds"
-                    if [ -f /lib/rdk/t2Shared_api.sh ]; then
-                        t2ValNotify "SYS_INFO_xPKI_Static_Fallback" "xPKIStaticCert: /etc/ssl/certs/staticDeviceCert.pk12 uptime $UPTIME seconds,$0"
-                    fi
-                else
-                    CURL_CMD="curl $TLS --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
-                fi
+            if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
+                 CURL_CMD="$CURL_CMD --cert-status"
             fi
+            if [ "$BUILD_TYPE" != "prod" ]; then
+                 echo CURL_CMD: `echo "$CURL_CMD" | sed 's/devicecert_1.* /devicecert_1.pk12<hidden key>/' | sed 's/staticXpkiCr.* /staticXpkiCrt.pk12<hidden key>/'`
+            else
+                 echo ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
+            fi
+            result= eval $CURL_CMD > $HTTP_CODE
+            TLSRet=$?
+        else
+            CURL_CMD="$TLS --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
+            if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
+                 CURL_CMD="$CURL_CMD --cert-status"
+            fi
+            if [ "$BUILD_TYPE" = "prod" ]; then
+                  echo ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
+            fi
+            exec_curl_mtls "$CURL_CMD" echo
         fi
-        if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
-           CURL_CMD="$CURL_CMD --cert-status"
-        fi
-
-        if [ "$BUILD_TYPE" != "prod" ]; then
-           echo CURL_CMD: `echo "$CURL_CMD" | sed 's/devicecert_1.* /devicecert_1.pk12<hidden key>/' | sed 's/staticXpkiCr.* /staticXpkiCrt.pk12<hidden key>/'`
-        else 
-           echo ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
-        fi
-        result= eval $CURL_CMD > $HTTP_CODE
-
     fi
-    TLSRet=$?
     FQDN=`echo "$CLOUD_URL" | awk -F/ '{print $3}'`
     if [ -f $CURL_PROGRESS ]; then
         rm $CURL_PROGRESS

@@ -49,14 +49,23 @@ if [ -f $RDK_PATH/mtlsUtils.sh ]; then
     . $RDK_PATH/mtlsUtils.sh
 fi
 
+if [ -f $RDK_PATH/exec_curl_mtls.sh ]; then
+     source $RDK_PATH/exec_curl_mtls.sh
+else
+     exit 1
+fi
+
 #Define variable for the peripheral image upgrade
 TLS_LOG_FILE="$LOG_PATH/tlsError.log"
+FWDL_LOG_FILE="$LOG_PATH/swupdate.log"
 peripheral_json_file="$RAMDISK_PATH/rc-proxy-params.json"
 CURL_TLS_TIMEOUT=30
 CURRENT_PERIPHERAL_VERSION="/tmp/current_peripheral_versions.txt"
 DOWNLOADED_PERIPHERAL_VERSION="/tmp/downloaded_peripheral_versions.txt"
 CURL_INFO="/tmp/peripheral_curl_info"
 mTlsXConfDownload="false"
+HTTP_CODE="/tmp/peripheral_http_code"
+rm -rf $HTTP_CODE
 
 #notifications to be send to Control Manager only atleast one download is successful
 #holds the firmwares that are successfully downloaded
@@ -72,7 +81,7 @@ CB_BLOCK_FILENAME="/tmp/.lastcodebigfail_peridl"
 #Use log framework to print timestamp and source script name
 swupdateLog()
 {
-    echo "`/bin/timestamp`: $0: $*"
+    echo "`/bin/timestamp`: $0: $*" >> $FWDL_LOG_FILE
 }
 
 tlsLog()
@@ -338,13 +347,8 @@ sendTLSRequestForImageDownload()
         #RDK-32180: Use mTLS for Xconf/SSR Interaction for BLE Remote Control Firmware Upgrade
         if [ "$mTlsXConfDownload" == "true" ] && [ "$direct_CDN" != "true" ]; then
             swupdateLog "Peripheral Upgrade requires Mutual Authentication"
-            if [ "$LONG_TERM_CERT" == "true" ]; then
-                CERT=`getMtlsCreds deviceInitiatedFWDnld.sh /etc/ssl/certs/cpe-clnt.xcal.tv.cert.pem /tmp/uydrgopwxyem`
-            else
-                CERT=`getMtlsCreds deviceInitiatedFWDnld.sh`
-            fi
             swupdateLog "Peripheral Upgrade MTLS creds fetched"
-            cmd="curl $TLS$CERT --connect-timeout $CURL_TLS_TIMEOUT -w '%{http_code} %{remote_ip} %{remote_port}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
+            cmd="$TLS --connect-timeout $CURL_TLS_TIMEOUT -w '%{http_code} %{remote_ip} %{remote_port}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
         else
             if [ $CDL_SERVER_OVERRIDE = 1 ]; then
                 cmd="curl $TLS --connect-timeout $CURL_TLS_TIMEOUT -w '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
@@ -357,10 +361,14 @@ sendTLSRequestForImageDownload()
             cmd="$cmd  --cert-status"
         fi    
     fi
-    swupdateLog "Download URL: `echo "$cmd" | sed -e 's#devicecert_1.*-w#devicecert_1.pk12<masked> -w#g' | sed -e 's#staticXpkiCrt.*-w#staticXpkiCrt.pk12<masked> -w#g'`"
-
-    eval $cmd > $CURL_INFO
-    TLSRet=$?
+    if [ "$mTlsXConfDownload" == "true" ]; then
+         TLSRet=` exec_curl_mtls "$cmd" "swupdateLog"`
+         cat $HTTP_CODE > $CURL_INFO
+    else
+         swupdateLog "Download URL: `echo "$cmd" | sed -e 's#devicecert_1.*-w#devicecert_1.pk12<masked> -w#g' | sed -e 's#staticXpkiCrt.*-w#staticXpkiCrt.pk12<masked> -w#g'`"
+         eval $cmd > $CURL_INFO
+         TLSRet=$?
+    fi
     FQDN=`echo "$URL" | awk -F/ '{print $3}'`
     http_code=$(awk '{print $1}' $CURL_INFO)
     server_ip=$(awk '{print $2}' $CURL_INFO)

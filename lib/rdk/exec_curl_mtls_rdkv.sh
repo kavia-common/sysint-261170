@@ -71,7 +71,8 @@ exec_curl_mtls () {
             fi
             if [ -f $HTTP_CODE ] ; then
                 http_code=$(awk '{print $1}' $HTTP_CODE )
-                if [ "x$http_code" == "x200" ] && [ "x$TLSRet" == "x0" ] ; then
+                if [[ "x$http_code" == "x200" ||  "x$http_code" == "x206" ]] && [ "x$TLSRet" == "x0" ] ; then
+                        # http_code 206 => partial content download success (chunkdownload)
                     break
                 elif [ "x$http_code" == "x304" ] ; then
                     break

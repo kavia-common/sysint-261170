@@ -58,6 +58,12 @@ if [ -f $RDK_PATH/bundleUtils.sh ]; then
     . $RDK_PATH/bundleUtils.sh
 fi
 
+if [ -f $RDK_PATH/exec_curl_mtls.sh ]; then
+     source $RDK_PATH/exec_curl_mtls.sh
+else
+     exit 1
+fi
+
 # initialize partnerId
 if [ -f $RDK_PATH/getPartnerId.sh ]; then
     . $RDK_PATH/getPartnerId.sh
@@ -153,7 +159,7 @@ else
     dycredpath="/opt/lxy"
 fi
 
-if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 ]; then
+if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
     useXpkiMtlsLogupload="true"
 else
     useXpkiMtlsLogupload="false"
@@ -239,6 +245,8 @@ dnldInProgressFlag="/tmp/.imageDnldInProgress"
 
 EnableOCSPStapling="/tmp/.EnableOCSPStapling"
 EnableOCSP="/tmp/.EnableOCSPCA"
+HTTP_CODE="/tmp/imagedownload_http_code"
+rm -rf $HTTP_CODE
 
 #Cert ops STB Red State recovery RDK-30717
 stateRedSprtFile="/lib/rdk/stateRedRecovery.sh"
@@ -302,7 +310,7 @@ stateRedlog ()
 #Log framework to print timestamp and source script name
 swupdateLog()
 {
-    echo "`/bin/timestamp`: $0: $*"
+    echo "`/bin/timestamp`: $0: $*" >> $FWDL_LOG_FILE
 }
 
 tlsLog()
@@ -919,7 +927,8 @@ sendTLSRequest()
                     swupdateLog "Curl Connected to $FQDN ($server_ip) port $port_num"
                     swupdateLog "Curl return code : $TLSRet, http code: $http_code"
                 elif  [ "$1" == "SSR" ]; then
-                    CURL_CMD="curl -vv $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
+                    mtls_curl=0
+                    CURL_CMD="curl $TLS --cert /etc/ssl/certs/statered.pem --key /tmp/stateredidx --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
                     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                         CURL_CMD="$CURL_CMD --cert-status"
                     fi
@@ -930,7 +939,7 @@ sendTLSRequest()
 		        ls | grep -Ev "^$UPGRADE_FILE|^$chunkFile"  | grep -i $MODEL_NUM | xargs rm -rf
 		    fi
                     if [ "$isIncrementalCDLEnabled" = "true" ] && ( ls $chunkFile*.bin || ls "$UPGRADE_FILE" ) &> /dev/null; then
-                        ChunkDownload
+                        ChunkDownload $mtls_curl
                     else
                         if ( ls $chunkFile*.bin ) &> /dev/null; then
                             rm -rf $DIFW_PATH/$chunkFile*
@@ -970,6 +979,7 @@ sendTLSRequest()
         fi
 
     elif [ "$1" == "XCONF" ]; then
+        mtls_curl=1
         swupdateLog "Attempting $TLS connection to XCONF server"
 	if [ "$direct_CDN" = "true" ] && [ $CDL_SERVER_OVERRIDE != 1 ] && [ $UseCodebig -eq 0 ]; then
             swupdateLog "CDL: firmwareDownloadServer: <cdn_direct>"
@@ -983,24 +993,24 @@ sendTLSRequest()
         MTLSCMD=""
         if [ "$mTLS_RPI" == "true" ] ; then
             MTLSCMD=" -vv --cert-type pem --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem --key /tmp/xconf-file.tmp"
+            CURL_CMD="curl $TLS$MTLSCMD --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
         else
             swupdateLog "Fetching MTLS credential for Xconf"
-            if [ "$LONG_TERM_CERT" == "true" ]; then
-                MTLSCMD=`getMtlsCreds deviceInitiatedFWDnld.sh /etc/ssl/certs/cpe-clnt.xcal.tv.cert.pem /tmp/uydrgopwxyem`
-            else
-                MTLSCMD=`getMtlsCreds deviceInitiatedFWDnld.sh`
-            fi
             swupdateLog "MTLS creds for Xconf fetched"
+            CURL_CMD="$TLS --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
         fi
-        CURL_CMD="curl $TLS$MTLSCMD --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
            CURL_CMD="$CURL_CMD --cert-status"
         fi
-
-        swupdateLog "CURL_CMD: `echo "$CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
         swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
-        eval $CURL_CMD > $CURL_INFO
-        TLSRet=$?
+        if [ "$mTLS_RPI" == "true" ] ; then
+              swupdateLog "CURL_CMD: `echo "$CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
+              eval $CURL_CMD > $CURL_INFO
+              TLSRet=$?
+        else
+              TLSRet=` exec_curl_mtls "$CURL_CMD" "swupdateLog"`
+              cat $HTTP_CODE > $CURL_INFO
+        fi
         FQDN=`echo "$CLOUD_URL" | awk -F/ '{print $3}'`
         http_code=$(awk '{print $1}' $CURL_INFO)
         server_ip=$(awk '{print $2}' $CURL_INFO)
@@ -1024,27 +1034,22 @@ sendTLSRequest()
         fi
         TLSRet=$?
     elif [ "$1" == "SSR" ]; then
+        mtls_curl=1
         swupdateLog "Attempting $TLS connection to SSR server"
         swupdateLog "Fetching MTLS credential for SSR"
-        MTLSCMD=""
-        if [ "$LONG_TERM_CERT" == "true" ]; then
-            MTLSCMD=`getMtlsCreds deviceInitiatedFWDnld.sh /etc/ssl/certs/cpe-clnt.xcal.tv.cert.pem /tmp/uydrgopwxyem`
-        else
-            MTLSCMD=`getMtlsCreds deviceInitiatedFWDnld.sh`
-        fi
         swupdateLog "MTLS creds for SSR fetched"
 
-        COMMON_CURL_PARAMS="curl $TLS$MTLSCMD --connect-timeout $CURL_TLS_TIMEOUT"
+        COMMON_CURL_PARAMS="$TLS --connect-timeout $CURL_TLS_TIMEOUT"
         if [ "$isThrottleEnabled" = "true" ] && [ ! -z "$VIDEO" ]; then
            if [ "$cloudImmediateRebootFlag" != "true" ]; then
               swupdateLog "Video is Streaming. Hence, Setting the limit-rate to $TOPSPEED"
-              CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" --limit-rate $TOPSPEED > $CURL_INFO"
+              CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" --limit-rate $TOPSPEED"
            else
               swupdateLog "Video is Streaming but cloudImmediateRebootFlag is true. Continuing with the Unthrottle mode"
-              CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
+              CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\""
            fi
         else
-           CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
+           CURL_CMD="$COMMON_CURL_PARAMS $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\""
         fi
 
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
@@ -1053,7 +1058,6 @@ sendTLSRequest()
 
         # store the original curl command to trigger full image download
         FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
-        swupdateLog "CURL_CMD: `echo "$FULL_IMG_CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
         swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
 
 	if [ "x$PDRI_UPGRADE" != "xpdri" ]; then
@@ -1061,7 +1065,8 @@ sendTLSRequest()
 	    ls | grep -Ev "^$UPGRADE_FILE|^$chunkFile"  | grep -i $MODEL_NUM | xargs rm -rf
         fi
         if [ "x$PDRI_UPGRADE" != "xpdri" ] && [ "$isIncrementalCDLEnabled" = "true" ] && ( ls $chunkFile*.bin || ls "$UPGRADE_FILE" ) &> /dev/null; then
-                ChunkDownload
+                ChunkDownload $mtls_curl
+		TLSRet=$Ret
         else
             if ( ls $chunkFile*.bin ) &> /dev/null; then
                 rm -rf $DIFW_PATH/$chunkFile*
@@ -1070,15 +1075,17 @@ sendTLSRequest()
                 rm -rf ${UPGRADE_FILE}*
             fi
             if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
-               eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS &
-               echo "$!" > $CURL_PID_FILE
-               CurlPid=`cat $CURL_PID_FILE`
-               wait $CurlPid
+                 exec_curl_mtls "$FULL_IMG_CURL_CMD" "swupdateLog" &> $CURL_PROGRESS &
+                 echo "$!" > $CURL_PID_FILE
+                 CurlPid=`cat $CURL_PID_FILE`
+                 wait $CurlPid
+                 cat $HTTP_CODE > $CURL_INFO
+                 TLSRet=$(tail -n 1 $CURL_PROGRESS | sed -n 's/[^0-9]*\([0-9]\+\).*/\1/p')
             else
-               eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS
+                 TLSRet=` exec_curl_mtls "$FULL_IMG_CURL_CMD" "swupdateLog"`
+                 cat $HTTP_CODE > $CURL_INFO
             fi
         fi
-        TLSRet=$?
         FQDN=`echo "$imageHTTPURL" | awk -F/ '{print $3}'`
         http_code=$(awk '{print $1}' $CURL_INFO)
         server_ip=$(awk '{print $2}' $CURL_INFO)
@@ -1088,7 +1095,7 @@ sendTLSRequest()
     fi
     if [ -f $CURL_PROGRESS ]; then
         cat $CURL_PROGRESS >> $FWDL_LOG_FILE
-	rm $CURL_PROGRESS
+        rm $CURL_PROGRESS
     fi
     if [ $TLSRet -ne 0 ]; then
         if [ $TLSRet -eq 22 ]; then
@@ -1100,7 +1107,7 @@ sendTLSRequest()
         if [ "x$PDRI_UPGRADE" != "xpdri" ] && [ "$isIncrementalCDLEnabled" = "true" ] && [ "$1" != "XCONF" ]; then
            #Retry download when curl returns 28 or 18 (PARTIAL DOWNLOAD)
            if  [ $TLSRet -eq 28 -o $TLSRet -eq 18 ]; then
-               ChunkDownload
+               ChunkDownload $mtls_curl
                TLSRet=$Ret
                #When curl returns 33 (RANGE_ERROR) or 36 (BAD_DOWNLOAD_RESUME) trigger a full download of the image
                if [ $TLSRet -eq 33 ] || [ $TLSRet -eq 36 ]; then
@@ -1112,9 +1119,14 @@ sendTLSRequest()
                        rm -rf ${UPGRADE_FILE}*
                    fi
                    swupdateLog "Trigger full image download as curl returned $TLSRet"
-                   swupdateLog "CURL_CMD: `echo "$FULL_IMG_CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
-                   eval $FULL_IMG_CURL_CMD >> $FWDL_LOG_FILE 2>&1
-                   TLSRet=$?
+                   if [ "$mtls_curl" = 1 ]; then
+                        TLSRet=` exec_curl_mtls "$FULL_IMG_CURL_CMD" "swupdateLog"`
+                        cat $HTTP_CODE > $CURL_INFO
+                   else
+                        swupdateLog "CURL_CMD: `echo "$FULL_IMG_CURL_CMD" | sed 's/devicecert_1.*-connect/devicecert_1.pk12<masked>--connect/' | sed 's/staticXpkiCr.*connect/staticXpkiCrt.pk12<masked>--connect/'`"
+                        eval $FULL_IMG_CURL_CMD >> $FWDL_LOG_FILE 2>&1
+                        TLSRet=$?
+                   fi
                    FQDN=`echo "$imageHTTPURL" | awk -F/ '{print $3}'`
                    http_code=$(awk '{print $1}' $CURL_INFO)
                    server_ip=$(awk '{print $2}' $CURL_INFO)
@@ -1140,6 +1152,7 @@ sendTLSRequest()
 }
 
 ChunkDownload () {
+    mtls_curl_flag=$1
     Ret=$TLSRet
     Original_FILE_SIZE=0
     filesize=0
@@ -1181,7 +1194,7 @@ ChunkDownload () {
     if [ $Ret -eq 28 ] || [ $Ret -eq 1 ] || [ $Ret -eq 18 ]; then
         while [ $filesize -lt $Original_FILE_SIZE ]
         do
-               RetryDownload $filesize
+               RetryDownload $filesize $mtls_curl_flag
                Ret=$?
                swupdateLog "ChunkDownload: Curl returned $Ret"
                if [ $Ret -eq 28 ] || [ $Ret -eq 0 ] || [ $Ret -eq 18 ]; then
@@ -1214,6 +1227,7 @@ ChunkDownload () {
 }
 
 RetryDownload () {
+    curl_flag=$2
     if ls "$UPGRADE_FILE" &> /dev/null; then
         mv $UPGRADE_FILE $chunkFile$chunk_ext1
     fi
@@ -1223,8 +1237,14 @@ RetryDownload () {
     
     CURL_CMD="$CURL_CMD --max-time $maxtime --range $filesize- "
     swupdateLog "RetryDownload: Downloading image with range starting from $filesize"
-    eval $CURL_CMD >> $FWDL_LOG_FILE 2>&1
-    Ret=$?
+    if [ "$curl_flag" = 1 ]; then
+          Ret=` exec_curl_mtls "$CURL_CMD" "swupdateLog"`
+	  cat $HTTP_CODE > $CURL_INFO
+    else
+          eval $CURL_CMD >> $FWDL_LOG_FILE 2>&1
+          Ret=$?
+    fi
+
     
     if ls "$UPGRADE_FILE" &> /dev/null; then
         mv $UPGRADE_FILE $chunkFile$chunk_ext2
