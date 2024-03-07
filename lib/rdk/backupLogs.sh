@@ -169,6 +169,7 @@ fi
 
 cp /version.txt $LOG_PATH
 cp /etc/skyversion.txt ${LOG_PATH}/skyversion.txt
+cp /etc/rippleversion.txt ${LOG_PATH}/rippleversion.txt
 
 backupLog "Send systemd notification ..."
 if [ -f /etc/os-release ];then

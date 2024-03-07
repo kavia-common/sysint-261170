@@ -247,6 +247,8 @@ remoteDebuggerLog="remote-debugger.log"
 remoteDebuggerLogsBackup="remote-debugger.log.*"
 rippleLog="ripple.log"
 rippleLogsBackup="ripple.log*"
+rippleVersion="rippleversion.txt"
+rippleVersionBackup="rippleversion.txt*"
 
 if [ "$CONTAINER_SUPPORT" == "true" ];then
     xreLxcLog="xre.log"
@@ -839,6 +841,7 @@ backupAppBackupLogFiles()
 	moveFiles $opern $source $factoryCommsLogsBackup $destn
 	moveFiles $opern $source $remoteDebuggerLogsBackup $destn
 	moveFiles $opern $source $rippleLogsBackup $destn
+	moveFiles $opern $source $rippleVersionBackup $destn
      fi
 
      if [ "$CONTAINER_SUPPORT" == "true" ];then
@@ -988,6 +991,7 @@ backupSystemLogFiles()
      if [ -f $source/$factoryCommsLog ] ; then $operation $source/$factoryCommsLog $destn; fi
      if [ -f $source/$remoteDebuggerLog ] ; then $operation $source/$remoteDebuggerLog $destn; fi
      if [ -f $source/$rippleLog ] ; then $operation $source/$rippleLog $destn; fi
+     if [ -f $source/$rippleVersion ] ; then $operation $source/$rippleVersion $destn; fi
  
      if [ "$CONTAINER_SUPPORT" == "true" ];then
          if [ -f $source/$xreLxcApplicationsLog ] ; then $operation $source/$xreLxcApplicationsLog $destn; fi

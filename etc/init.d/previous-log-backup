@@ -72,7 +72,9 @@ start_function() {
     if [ -f /etc/skyversion.txt ]; then
         cp /etc/skyversion.txt $LOG_PATH/skyversion.txt
     fi
-
+    if [ -f /etc/rippleversion.txt ]; then
+        cp /etc/rippleversion.txt $LOG_PATH/rippleversion.txt
+    fi
     touch $PERSISTENT_PATH/logFileBackup
     post_start $ret
 }
