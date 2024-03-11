@@ -184,7 +184,7 @@ checkXpkiMtlsBasedLogUpload()
         dycredpath="/opt/lxy"
     fi
 
-    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 ] && [ "$MODEL_NUM" != "SX022AN" ]; then
+    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ] && [ "$MODEL_NUM" != "SX022AN" ]; then
         useXpkiMtlsLogupload="true"
     else
         useXpkiMtlsLogupload="false"

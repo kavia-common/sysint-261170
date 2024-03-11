@@ -216,7 +216,7 @@ checkXpkiMtlsBasedLogUpload()
         dycredpath="/opt/lxy"
     fi
 
-    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 ]; then
+    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
         useXpkiMtlsLogupload="true"
     else
         useXpkiMtlsLogupload="false"
