@@ -549,8 +549,9 @@ checkAndEnterStateRed()
     fi
 
     #Enter state red on ssl or cert errors
+    #HTTP code 495 - Expired client certs not in servers allow list
     case $curlReturnValue in
-    35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
+    35|51|53|54|58|59|60|64|66|77|80|82|83|90|91|495)
         stateRedlog "checkAndEnterStateRed: Curl SSL/TLS error ($curlReturnValue). Set State Red Recovery Flag and Exit!!!"
         rm -f $DIRECT_BLOCK_FILENAME
         rm -f $CB_BLOCK_FILENAME
@@ -863,7 +864,12 @@ sendTLSCodebigRequest()
         t2ValNotify "certerr_split" "DCDL, $TLSRet, $FQDN"
     ;;
     esac
-    checkAndEnterStateRed $TLSRet
+    if [ "x$http_code" == "x495" ]; then
+        ### HTTP 495 - Expired client certificates NOT listed in servers allowlist
+        checkAndEnterStateRed $http_code
+    elif [ "0x$TLSRet" != "0x0" ]; then
+        checkAndEnterStateRed $TLSRet
+    fi
 }
 
 sendTLSRequest()
@@ -1160,7 +1166,10 @@ sendTLSRequest()
         esac
     fi
 
-    if [ "0xTLSRet" != "0x0" ]; then
+    if [ "x$http_code" == "x495" ]; then
+        ### HTTP 495 - Expired client certificates NOT listed in servers allowlist
+        checkAndEnterStateRed $http_code
+    elif [ "0x$TLSRet" != "0x0" ]; then
         checkAndEnterStateRed $TLSRet
     fi
 }
