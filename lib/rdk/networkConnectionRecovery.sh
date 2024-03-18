@@ -357,8 +357,20 @@ checkDnsFile()
       t2CountNotify "SYST_ERR_DNSFileEmpty" 
       gwIpv4=$(/sbin/ip -4 route | awk '/default/ { print $3 }' | head -n1 | awk '{print $1;}')
       gwIpv6=$(/sbin/ip -6 route | awk '/default/ { print $3 }' | head -n1 | awk '{print $1;}')
+      routeIpv4=$(/sbin/ip -4 route)
+      routeIpv6=$(/sbin/ip -6 route)
       if [ "$gwIpv4" != "" ] || [ "$gwIpv6" != "" ] ; then
-          dnsFailures=$((dnsFailures + 1))
+	  dnsFailures=$((dnsFailures + 1))
+	  case $routeIpv4 in
+              *"error"*)
+                  dnsFailures=0
+                  ;;
+          esac
+	  case $routeIpv6 in
+              *"error"*)
+                  dnsFailures=0
+                  ;;
+          esac
       else
           dnsFailures=0
       fi
@@ -368,12 +380,12 @@ checkDnsFile()
           InterfaceList="$ethernet_interface $WIFI_INTERFACE"
           for interface in $InterfaceList
           do
-              UDHCPC_PID_FILE="/tmp/udhcpc.$interface:0.pid"
+              UDHCPC_PID_FILE="/tmp/udhcpc.$interface.pid"
               if [ -f "$UDHCPC_PID_FILE" ]; then
                   UDHCPC_PID="$(cat "$UDHCPC_PID_FILE")"
                   if [ "x$UDHCPC_PID" != "x" ]; then
                       /bin/kill -9 "$UDHCPC_PID"
-                      /sbin/udhcpc -b -o -i "$interface:0" -p /tmp/udhcpc."$interface:0".pid
+                      /sbin/udhcpc -b -o -i "$interface" -p /tmp/udhcpc."$interface".pid
                   fi
               fi
           done
