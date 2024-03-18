@@ -465,7 +465,8 @@ sendDirectTelemetryRequest()
     if [ "$mTLS_RPI" == "true" ] ; then
         dcaLog " RPI_DCA_CURL_IN_PROGRESS"
         CURL_CMD="curl --cert-type pem --key /tmp/xconf-file.tmp --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem -w '%{http_code}\n' -H \"Accept: application/json\" -H \"Content-type: application/json\" -X POST -d '$1' -o \"$HTTP_FILENAME\" \"$DCA_UPLOAD_URL\" --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT"
-        HTTP_CODE=`curl --cert-type pem --key /tmp/xconf-file.tmp --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem  -w '%{http_code}\n' -H "Accept: application/json" -H "Content-type: application/json" -X POST -d  "$1" -o "$HTTP_FILENAME" "$DCA_UPLOAD_URL" --connect-timeout $CURL_TIMEOUT -m $CURL_TIMEOUT`
+        eval $CURL_CMD > $HTTP_CODE
+        TLSRet=$?
         dcaLog "dca$2: CURL_CMD: `echo "$CURL_CMD" | sed -e 's#devicecert_1.*-w#devicecert_1.pk12<masked> -w#g' | sed -e 's#devicecert_2.*-w#devicecert_2.pk12<hidden key> -w#g'| sed -e 's#staticXpkiCrt.*-w#staticXpkiCrt.pk12<masked> -w#g'`"
     else
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
@@ -499,7 +500,7 @@ uploadTelemetryData()
         # Use direct connection alway
         sendDirectTelemetryRequest "$1" "$2"
         ret=$TLSRet
-        http_code=$(echo "$HTTP_CODE" | awk -F\" '{print $1}' )
+        http_code=$(awk '{print $1}' $HTTP_CODE)
         if [ "$http_code" = "200" ]; then
             dcaLog "uploadTelemetryData: Telemetry data upload success dca$2: HTTP RESPONSE CODE : $http_code"
             break
@@ -731,7 +732,7 @@ if [ -f $SORTED_PATTERN_CONF_FILE ]; then
                    resend=`echo $resend | sed "s/$DEFAULT_IP/$estbIp/"`
                    uploadTelemetryData "$resend" " resend"
                    ret=$TLSRet
-                   http_code=$(echo "$HTTP_CODE" | awk -F\" '{print $1}' )
+                   http_code=$(awk '{print $1}' $HTTP_CODE)
 
                    if [ "$http_code" != "200" ]; then
                        if [ "$retry" -le "$MAX_LIMIT_RESEND" ]; then
@@ -762,7 +763,7 @@ if [ -f $SORTED_PATTERN_CONF_FILE ]; then
            
 	   uploadTelemetryData "$outputJson"
            ret=$TLSRet
-           http_code=$(echo "$HTTP_CODE" | awk -F\" '{print $1}' )
+           http_code=$(awk '{print $1}' $HTTP_CODE)
     
            if [ "$http_code" = "200" ];then
               rm -f $TELEMETRY_RESEND_FILE
