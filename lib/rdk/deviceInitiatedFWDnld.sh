@@ -2398,6 +2398,18 @@ processJsonResponse()
         exit 0
     fi
 
+    if [[ "$cloudFWFile" == *"PDRI"* ]] || { [[ -n "$cloudPDRIVersion" ]] && [[ "$cloudPDRIVersion" != *"PDRI"* ]]; }; then
+        swupdateLog "PCI Image is configure for PDRI  or viceversa $cloudPDRIVersion and $cloudFWFile Skipping the upgrade"
+        swupdateLog "Exiting from Image Upgrade process..!"
+        updateFWDownloadStatus "$cloudProto" "Failure" "$cloudImmediateRebootFlag" "Cloud FW Version is invalid" "$cloudFWVersion" "$cloudFWFile" "$runtime" "Failed" "$DelayDownloadXconf"
+        eventManager $FirmwareStateEvent $FW_STATE_FAILED
+        if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
+             eventManager "MaintenanceMGR" $MAINT_FWDOWNLOAD_ERROR
+        fi
+        rm -f $FILENAME $CURL_INFO
+        exit 0
+    fi
+
     if [ "$PDRI_ENABLED" = "true" ]; then   #get PDRI version from the cloud
         pdriVersion=`echo $cloudPDRIVersion | tr '[A-Z]' '[a-z]'`
         dnldPdriFile=$pdriVersion  # This doesn't have the file extension (.bin)
