@@ -24,7 +24,7 @@ DefaultDependencies=false
 OnFailure=path-fail-notifier@%n.service
 
 [Path]
-PathExists=/tmp/stateRedEnabled
+PathChanged=/tmp/stateRedEnabled
 Unit=stateRedRecovery.service
 
 [Install]
