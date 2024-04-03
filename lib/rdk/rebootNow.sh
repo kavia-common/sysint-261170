@@ -256,7 +256,13 @@ fi
 rebootLog "Properly shutdown parodus by sending SIGUSR1 kill signal"
 killall -s SIGUSR1 parodus
 
-sleep 5
+# For Reboot Optimisation
+#  * If Distro Feature use_legacy_shutdown is enabled sleep(5) will be executed as it is
+#  * If Distro Feature use_legacy_shutdown is not enabled sleep(5) will not be executed .
+if [ "$ENABLE_LEGACY_SHUTDOWN" = "1" ]; then
+   echo "ENABLE_LEGACY_SHUTDOWN: $ENABLE_LEGACY_SHUTDOWN" >> $REBOOT_REASON_LOGFILE
+   sleep 5
+fi
 
 if [ ! -f $PERSISTENT_PATH/.lightsleepKillSwitchEnable ]; then
       syncLog
@@ -293,10 +299,10 @@ fi
 #If bluetooth is enabled, gracefully shutdown the bluetooth related services
 rebootLog "Shutting down the bluetooth services gracefully"
 if [ "$BLUETOOTH_ENABLED" = "true" ];then
-    rebootLog "Shutting down the btmgr service"
-    /bin/systemctl --quiet is-active btmgr && /bin/systemctl stop btmgr
     rebootLog "Shutting down the sky-bluetoothrcu service"
     /bin/systemctl --quiet is-active sky-bluetoothrcu && /bin/systemctl stop sky-bluetoothrcu
+    rebootLog "Shutting down the btmgr service"
+    /bin/systemctl --quiet is-active btmgr && /bin/systemctl stop btmgr
     rebootLog "Shutting down the bluetooth service"
     /bin/systemctl --quiet is-active bluetooth && /bin/systemctl stop bluetooth
     rebootLog "Shutting down the bt-hciuart service"
