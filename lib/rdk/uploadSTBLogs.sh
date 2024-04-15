@@ -534,7 +534,11 @@ HttpLogUpload()
 {
     result=1
     FILENAME='/tmp/httpresult.txt'
-    CLOUD_URL=`echo $UploadHttpLink | sed "s/http:/https:/g"`
+    CLOUD_URL=`/usr/bin/tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.LogUploadEndpoint.URL 2>&1 > /dev/null`
+    if [ -z $CLOUD_URL ]; then
+        CLOUD_URL=`echo $UploadHttpLink | sed "s/http:/https:/g"`
+        uploadLog "CLOUD_URL from tr181 is empty. Get from DCMSettings: $CLOUD_URL"
+    fi
     domainName=`echo $CLOUD_URL | awk -F/ '{print $3}'`
     UploadHttpParams=`echo $CLOUD_URL | sed -e "s|.*$domainName||g"`
     http_code="000"
