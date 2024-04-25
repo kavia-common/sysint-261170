@@ -508,6 +508,9 @@ if [ "$DEVICE_TYPE" ==  "XHC1" ];then
 
         ntpLog="ntp.log"
         ntpLogsBackup="ntp.log.*"
+
+        stunnelLog="stunnel.log"
+        stunnelLogsBackup="stunnel.log.*"
 fi
 
 if [ "$HDD_ENABLED" = "false" ]; then
@@ -740,6 +743,7 @@ backupAppBackupLogFiles()
         moveFiles $opern $source $rdkcProviderLogBackup $destn
         moveFiles $opern $source $telemetry2LogsBackup $destn
         moveFiles $opern $source $ntpLogsBackup $destn
+        moveFiles $opern $source $stunnelLogsBackup $destn
      else
      	moveFiles $opern $source $mocaStatusLogsBackup $destn
         moveFiles $opern $source $mocaDriverLogsBackup $destn
@@ -1170,6 +1174,7 @@ backupSystemLogFiles()
         if [ -f $source/$netmonitorLog ] ; then $operation $source/$netmonitorLog $destn; fi
         if [ -f $source/$rdkcProviderLog ] ; then $operation $source/$rdkcProviderLog $destn; fi
         if [ -f $source/$telemetry2Log ] ; then $operation $source/$telemetry2Log $destn; fi
+        if [ -f $source/$stunnelLog ] ; then $operation $source/$stunnelLog $destn; fi
      fi
     if [ "$WIFI_SUPPORT" == "true" ];then
         if [ -f $source/$wpaSupplicantLog ] ; then $operation $source/$wpaSupplicantLog $destn; fi

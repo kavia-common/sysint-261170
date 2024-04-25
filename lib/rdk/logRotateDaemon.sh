@@ -318,6 +318,7 @@ if [ "$DEVICE_TYPE" ==  "XHC1" ];then
         logRotateFramework $webconfigLog $logRotateGenericCount $webconfigLogRotateSize
         logRotateFramework $netmonitorLog $logRotateGenericCount $netmonitorLogRotateSize
         logRotateFramework $ntpLog $logRotateGenericCount $ntpLogRotateSize
+        logRotateFramework $stunnelLog $logRotateGenericCount $stunnelLogRotateSize
 else
 	logRotateFramework $receiverLog $receiverLogRotatCount $receiverLogRotatSize
 	logRotateFramework $ttsLog $ttsLogRotatCount $ttsLogRotatSize
