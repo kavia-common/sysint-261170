@@ -79,6 +79,10 @@ exec_curl_mtls () {
                 elif [ "x$http_code" == "x404" ] ; then
                     $curl_log "HTTP response code received $http_code"
                     break
+                elif [ "x$TLSRet" == "x0" ] && [ "x$http_code" == "x495" ] ; then
+                    $curl_log "curl ret $TLSRet http_code $http_code"
+                    t2ValNotify "SYST_ERR_CLIENTCERT_Fail" "mtlsCurl, $cert, $TLSRet, $http_code"
+                    continue
                 else
                     case $TLSRet in
                     35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
