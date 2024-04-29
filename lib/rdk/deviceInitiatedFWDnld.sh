@@ -1050,9 +1050,21 @@ sendTLSRequest()
               rm -rf $RED_STATE_REBOOT
         fi
     elif [ "$1" == "DIR" ]; then
-        swupdateLog "Attempting Direct connection to CDN server"
-        CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
-        FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
+	    swupdateLog "Attempting Direct connection to CDN server"
+	    if [ "$isThrottleEnabled" = "true" ] && [ ! -z "$VIDEO" ]; then
+		    if [ "$cloudImmediateRebootFlag" != "true" ]; then
+			    swupdateLog "Video is Streaming. Hence, Setting the limit-rate to $TOPSPEED"
+			    CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" --limit-rate $TOPSPEED > $CURL_INFO"
+		    else
+			    swupdateLog "Video is Streaming but cloudImmediateRebootFlag is true. Continuing with the Unthrottle mode"
+			    CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
+		    fi
+	    else
+		    CURL_CMD="curl --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgL -o $UPGRADE_FILE \"$imageHTTPURL\" > $CURL_INFO"
+	    fi
+	FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
+	swupdateLog "CURL_CMD: $FULL_IMG_CURL_CMD"
+	swupdateLog "ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo"
         if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ] || [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
            eval $FULL_IMG_CURL_CMD &> $CURL_PROGRESS &
            echo "$!" > $CURL_PID_FILE
