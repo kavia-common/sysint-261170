@@ -391,15 +391,14 @@ checkAndPopulateStateRedDetails()
                 exit 127
             fi
                 if [ "$1" == "XCONF" ]; then
-                    redpc=$(GetConfigFile /tmp/stateredxpki stdout)
-                    CURL_CMD="curl -vv $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12:$redpc --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
+                    CURL_CMD="GetConfigFile /tmp/stateredxpki stdout | sed -e 's/^/--pass /' | curl -vv $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12 --config /dev/stdin --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
                 else
                     echo "Error: State Red Valid [$1] Configuation value not passed"
                 fi
                 if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                     CURL_CMD="$CURL_CMD --cert-status"
                 fi
-                echo "State Red Recovery CURL_CMD: [`echo "$CURL_CMD" | sed -e 's#RedRecovery.p12[^[:space:]]\+#RedRecovery.p12<hidden key>#g'`]"
+                echo "State Red Recovery CURL_CMD: [`echo "$CURL_CMD" | cut -d "|" -f3`]"
                 eval $CURL_CMD > $HTTP_CODE
                 TLSRet=$?
         else

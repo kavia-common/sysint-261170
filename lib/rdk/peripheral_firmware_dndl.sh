@@ -320,9 +320,8 @@ sendTLSRequestForImageDownload()
                     cmd="curl -vv --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
                     swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [$cmd]"
                 else
-                    redpc=$(GetConfigFile /tmp/stateredxpki stdout)
-                    cmd="curl -vv $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12:$redpc --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
-                    swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [`echo "$cmd" | sed -e 's#RedRecovery.p12[^[:space:]]\+#RedRecovery.p12<hidden key>#g'`]"
+                    cmd="GetConfigFile /tmp/stateredxpki stdout | sed -e 's/^/--pass /' | curl -vv $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12 --config /dev/stdin --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
+                    swupdateLog "Peripheral Upgrade: State Red Recovery CURL_CMD: [`echo "$cmd" | cut -d "|" -f3`]"
 		fi
         else
             stateRedlog "Error: State Red Recovery, cert not found"

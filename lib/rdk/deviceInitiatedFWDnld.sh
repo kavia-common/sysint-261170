@@ -894,9 +894,8 @@ sendTLSRequest()
                 exit 127
             fi
                 if [ "$1" == "XCONF" ]; then
-                    redpc=$(GetConfigFile /tmp/stateredxpki stdout)
-                    CURL_CMD="curl $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12:$redpc --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
-                    stateRedlog "State Red Recovery CURL_CMD: [`echo "$CURL_CMD" | sed -e 's#RedRecovery.p12[^[:space:]]\+#RedRecovery.p12<hidden key>#g'`]"
+                    CURL_CMD="GetConfigFile /tmp/stateredxpki stdout | sed -e 's/^/--pass /' | curl $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12 --config /dev/stdin --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
+                    stateRedlog "State Red Recovery CURL_CMD: [`echo "$CURL_CMD" | cut -d "|" -f3`]"
                     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                         CURL_CMD="$CURL_CMD --cert-status"
                     fi
@@ -937,13 +936,12 @@ sendTLSRequest()
                     swupdateLog "Curl return code : $TLSRet, http code: $http_code"
                 elif  [ "$1" == "SSR" ]; then
                     mtls_curl=0
-		    redpc=$(GetConfigFile /tmp/stateredxpki stdout)
-                    CURL_CMD="curl $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12:$redpc --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
+                    CURL_CMD="GetConfigFile /tmp/stateredxpki stdout | sed -e 's/^/--pass /' | curl $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12 --config /dev/stdin --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code} %{remote_ip} %{remote_port}\n' -fgLO \"$imageHTTPURL\" > $CURL_INFO"
                     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                         CURL_CMD="$CURL_CMD --cert-status"
                     fi
                     FULL_IMG_CURL_CMD="$CURL_CMD $CURL_HEADERS_OPTION"
-                    stateRedlog "State Red Recovery CURL_CMD: [`echo "$FULL_IMG_CURL_CMD" | sed -e 's#RedRecovery.p12[^[:space:]]\+#RedRecovery.p12<hidden key>#g'`]"
+                    stateRedlog "State Red Recovery CURL_CMD: [`echo "$FULL_IMG_CURL_CMD" | cut -d "|" -f3`]"
 		    if [ "x$PDRI_UPGRADE" != "xpdri" ]; then
 		        # Deleting all file start with MODEL_NUM other than $UPGRADE_FILE and ChunkFile
 		        ls | grep -Ev "^$UPGRADE_FILE|^$chunkFile"  | grep -i $MODEL_NUM | xargs rm -rf
