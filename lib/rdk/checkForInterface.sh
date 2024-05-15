@@ -31,7 +31,7 @@ fi
 DROPBEAR_LOG_FILE=$LOG_PATH/dropbear.log
 
 dropbearLog () {
-    echo "`date +"%Y %b %0d %T.%N"` : $0: $*" >> $DROPBEAR_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $DROPBEAR_LOG_FILE
 }
 
 ipAddress=""

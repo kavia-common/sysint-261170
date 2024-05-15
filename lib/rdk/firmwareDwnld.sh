@@ -57,7 +57,7 @@ fi
 
 swupdateLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $IPDL_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $IPDL_LOG_FILE
 }
 
 getMocaMacAddress()

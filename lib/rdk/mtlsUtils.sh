@@ -25,7 +25,7 @@
 TLS_LOG_FILE="$LOG_PATH/tlsError.log"
 tlsLog()
 {
-    echo "`/bin/timestamp`: $*" >> $TLS_LOG_FILE
+    echo "`/bin/timestamp` : $*" >> $TLS_LOG_FILE
 }
 if [ -f /lib/rdk/t2Shared_api.sh ]; then
     source /lib/rdk/t2Shared_api.sh

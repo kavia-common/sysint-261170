@@ -59,7 +59,7 @@ USB_LOGFILE=$LOG_PATH/usbpublish.log
 
 usbpublishlog()
 {
-    echo "`/bin/timestamp`: $0: $*"  >> $USB_LOGFILE
+    echo "`/bin/timestamp` : $0: $*"  >> $USB_LOGFILE
 }
 
 

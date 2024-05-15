@@ -57,11 +57,11 @@ eventSender()
 DCM_LOG_FILE="$LOG_PATH/dcmscript.log"
 
 dcmLog() {
-    echo "`/bin/timestamp`: $0: $*" >> $DCM_LOG_FILE
+    echo "`/bin/timestamp` $0: $*" >> $DCM_LOG_FILE
 }
 
 tlsLog() {
-    echo  "`/bin/timestamp`: $0: $*" >> $LOG_PATH/tlsError.log
+    echo  "`/bin/timestamp` $0: $*" >> $LOG_PATH/tlsError.log
 }
 
 T2_ENABLE=`tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.Telemetry.Enable 2>&1`
@@ -164,8 +164,7 @@ T2_SERVICE_PATH="/tmp/enable_t2_service"
 SYSTEM_METRIC_CRON_INTERVAL="*/15 * * * *"
 
 t2Log() {
-    timestamp=`date +%Y-%b-%d_%H-%M-%S`
-    echo "$0 : $timestamp $*" >> $T2_0_LOGFILE
+    echo "`/bin/timestamp` $0 : $*" >> $T2_0_LOGFILE
 }
 
 systemHealthLog=`sh /lib/rdk/cronjobs_update.sh "check-entry" "vm_cpu_temp-check.sh"`

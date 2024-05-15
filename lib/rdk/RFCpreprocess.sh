@@ -37,5 +37,5 @@ if [ -z $RDK_PATH ]; then
     RDK_PATH="/lib/rdk"
 fi
 
-echo "[RFC]:: PREPROCESSING IS RUN NOW !!!" >> $LOG_PATH/rfcscript.log
+echo "`/bin/timestamp` [RFC]:: PREPROCESSING IS RUN NOW !!!" >> $LOG_PATH/rfcscript.log
 

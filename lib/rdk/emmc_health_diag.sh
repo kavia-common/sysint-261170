@@ -60,7 +60,7 @@ if [ "$report" != "" ]; then
     mem=`cat $TMP_EMMCVAL`
 
     conv_val "$mem"
-    echo "`/bin/timestamp`: Pre EOL State EUDA: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : Pre EOL State EUDA: $regval" >> $LOG_FILE
     t2ValNotify "emmcPEOLEuda_split" "$regval"
 
     # [155:152] Pre EOL State System
@@ -68,7 +68,7 @@ if [ "$report" != "" ]; then
     mem=`cat $TMP_EMMCVAL`
 
     conv_val "$mem"
-    echo "`/bin/timestamp`: Pre EOL State System: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : Pre EOL State System: $regval" >> $LOG_FILE
     t2ValNotify "emmcSystem_split" "$regval"
 
     # [159:156] Pre EOL State MCL
@@ -83,7 +83,7 @@ if [ "$report" != "" ]; then
     mem=`cat $TMP_EMMCVAL`
 
     conv_val "$mem"
-    echo "`/bin/timestamp`: Health Device Level EUDA: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : Health Device Level EUDA: $regval" >> $LOG_FILE
     t2ValNotify "emmcHDLEUda_split" "$regval"
 
     # [183:180] Health Device level System
@@ -91,7 +91,7 @@ if [ "$report" != "" ]; then
     mem=`cat $TMP_EMMCVAL`
 
     conv_val "$mem"
-    echo "`/bin/timestamp`: Health Device Level System: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : Health Device Level System: $regval" >> $LOG_FILE
     t2ValNotify "emmcHealthSystem_split" "$regval"
 
     # [187:184] Health Device level MLC
@@ -99,14 +99,14 @@ if [ "$report" != "" ]; then
     mem=`cat $TMP_EMMCVAL`
 
     conv_val "$mem"
-    echo "`/bin/timestamp`: Health Device Level MLC: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : Health Device Level MLC: $regval" >> $LOG_FILE
 
     # [195:192] Free Block Count
     ext=`dd skip=193 count=4 if=$TMP_EMMCLOG of=$TMP_EMMCVAL bs=2 2>&1 > /dev/null`
     Freemem=`cat $TMP_EMMCVAL`
 
     conv_val "$Freemem"
-    echo "`/bin/timestamp`: Free Block Count in Enhanced Partion: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : Free Block Count in Enhanced Partion: $regval" >> $LOG_FILE
     t2ValNotify "emmcFreeBlk_split" "$regval"
     Freecount=$((0x$regval))
 
@@ -115,7 +115,7 @@ if [ "$report" != "" ]; then
     mem=`cat $TMP_EMMCVAL`
 
     conv_val "$mem"
-    echo "`/bin/timestamp`: Count of Enhanced Premature closures: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : Count of Enhanced Premature closures: $regval" >> $LOG_FILE
     t2ValNotify "emmcPremClsCnt_split" "$regval"
 
     # [203:200] EUDA accumulated host write count in 100MB
@@ -123,7 +123,7 @@ if [ "$report" != "" ]; then
     mem=`cat $TMP_EMMCVAL`
 
     conv_val "$mem"
-    echo "`/bin/timestamp`: EUDA accumulated host write count: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : EUDA accumulated host write count: $regval" >> $LOG_FILE
     t2ValNotify "emmcEudaWrCnt_split" "$regval"
 
     # [207:204] Enhanced accumulated host write count in 100MB
@@ -131,15 +131,15 @@ if [ "$report" != "" ]; then
     mem=`cat $TMP_EMMCVAL`
 
     conv_val "$mem"
-    echo "`/bin/timestamp`: Enhanced accumulated host write count: $regval" >> $LOG_FILE
+    echo "`/bin/timestamp` : Enhanced accumulated host write count: $regval" >> $LOG_FILE
     t2ValNotify "emmcEnhWrCnt_split" "$regval"
 
-    echo "`/bin/timestamp`: Start the sync for emmc diag report"
+    echo "`/bin/timestamp` : Start the sync for emmc diag report"
     sync
-    echo "`/bin/timestamp`: End of sync for emmc diag report"
+    echo "`/bin/timestamp` : End of sync for emmc diag report"
 
 else
 
-    echo "`/bin/timestamp`: tr181 Returned Null device report" >> $LOG_FILE
+    echo "`/bin/timestamp` : tr181 Returned Null device report" >> $LOG_FILE
 
 fi

@@ -175,7 +175,7 @@ fi
 # 4 bootup call (no xupnp restart required)
 # 5 dibbler restart scenario, need xupnp restart required
 if [ $scenario -eq 1 ];then
-     echo "`/bin/timestamp`: Restarting upnp services for publishing New Data: $scenario"
+     echo "`/bin/timestamp` : Restarting upnp services for publishing New Data: $scenario"
      if [ -f /etc/os-release ]; then
            /bin/systemctl restart xcal-device.service
      else

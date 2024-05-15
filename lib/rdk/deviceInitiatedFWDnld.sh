@@ -310,12 +310,12 @@ stateRedlog ()
 #Log framework to print timestamp and source script name
 swupdateLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $FWDL_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $FWDL_LOG_FILE
 }
 
 tlsLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $TLS_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $TLS_LOG_FILE
 }
 
 #Function to send IARM events

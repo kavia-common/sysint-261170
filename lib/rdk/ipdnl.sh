@@ -31,7 +31,7 @@ IPDL_LOG_FILE="$LOG_PATH/ipdllogfile.txt"
 
 swupdateLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $IPDL_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $IPDL_LOG_FILE
 }
 
 if [ "$DEVICE_TYPE" = "mediaclient" ]; then

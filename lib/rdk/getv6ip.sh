@@ -25,7 +25,7 @@
 export PATH=$PATH:/usr/bin:/bin:/usr/local/bin:/sbin:/usr/local/sbin
 
 if [ $# -eq 0 ]; then
-    echo " `/bin/timestamp` Interface not provided"
+    echo "`/bin/timestamp` Interface not provided"
     exit 1
 fi
 
@@ -68,7 +68,7 @@ sysctl -w "net.ipv6.conf.$ESTB_INTERFACE.autoconf=0"
 # Clear any gloabal prefix address is present
 currentGlobalIp=`ifconfig $interface | grep inet6 | grep -i "Global" | tr -s ' ' | cut -d ' ' -f4`
 if [ ! -z  "$currentGlobalIp" ]; then
-     echo " `/bin/timestamp` Clearing existing prefix $currentGlobalIp from interface $interface"
+     echo "`/bin/timestamp` Clearing existing prefix $currentGlobalIp from interface $interface"
      ip -6 addr del $currentGlobalIp dev $interface
 fi
 
@@ -94,7 +94,7 @@ globalip=`grep -F "AddrPrefix" $v6prefixfile | cut -d ">" -f2 | cut -d "<" -f1 `
 while [ -z "$globalip" ]
 do
      	sleep 10
-	echo " `/bin/timestamp`  sleeping for getting prefix "
+	echo "`/bin/timestamp`  sleeping for getting prefix "
 	globalip=`grep -F "AddrPrefix" $v6prefixfile | cut -d ">" -f2 | cut -d "<" -f1 `
 done
 
@@ -110,12 +110,12 @@ if [ -f $v6prefixfile ]; then
     echo "============================================="
 fi
 
-echo " `/bin/timestamp` prefix = $globalip "
+echo "`/bin/timestamp` prefix = $globalip "
 # Save current prefix for tracking ipv6 prefix changes  
 echo "$globalip" > /tmp/ipv6_global_prefix.txt
 num='1'
 globalip=$globalip$num
-echo " `/bin/timestamp` Adding existing prefix $globalip for interface $interface"
+echo "`/bin/timestamp` Adding existing prefix $globalip for interface $interface"
 ip -6 addr add $globalip/64 dev $interface
 touch /tmp/moca_ip_acquired
 
@@ -129,7 +129,7 @@ echo "Prefix Check Info: $globalip $previousPrefix $prefixAddress"
 # 4 bootup call (no xupnp restart required)
 # 5 dibbler restart scenario, need xupnp restart required
 if [ $scenario -eq 2 ] || [ $scenario -eq 3 ] || [ $scenario -eq 5 ] && [ "$prefixAddress" != "$previousPrefix" ];then
-     echo "`/bin/timestamp`: Restarting upnp services for publishing New Data: $scenario"
+     echo "`/bin/timestamp` :Restarting upnp services for publishing New Data: $scenario"
      if [ -f /etc/os-release ]; then
            /bin/systemctl restart xcal-device.service
      else

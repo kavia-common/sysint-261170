@@ -27,7 +27,7 @@ LOG_FILE="/opt/logs/swupdate.log"
 #Use log framework to print timestamp and source script name
 swupdateLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $LOG_FILE
 }
 
 getPkgMetadata()

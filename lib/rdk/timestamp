@@ -22,5 +22,6 @@ if [ -f /etc/env_setup.sh ]; then
     . /etc/env_setup.sh
 fi
 
-date "+%d.%m.%Y_%H:%M:%S"
+#date "+%d.%m.%Y_%H:%M:%S"
+date "+%Y-%m-%dT%T.%3NZ"
 

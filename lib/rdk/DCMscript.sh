@@ -100,11 +100,11 @@ cron_update=0
 reboot_flag=$4
 
 dcmLog() {
-    echo "`/bin/timestamp`: $0: $*" >> $DCM_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $DCM_LOG_FILE
 }
 
 tlsLog() {
-    echo "`/bin/timestamp`: $0: $*" >> $TLS_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $TLS_LOG_FILE
 }
 
 if [ $# -ne 5 ]

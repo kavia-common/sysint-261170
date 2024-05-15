@@ -55,7 +55,7 @@ upload() {
     # core+mini dumps to Crash Portal
     # Coredump Upload call
     if [ ! -f /etc/os-release ];then
-         echo $(date -u +%Y/%m/%d-%H:%M:%S) "Starting upload processes from core_shell.sh" >> $LOG_PATH/core_log.txt
+         echo $(/bin/timestamp) "Starting upload processes from core_shell.sh" >> $LOG_PATH/core_log.txt
          if [ ! -z "$(ls -A $CORE_PATH 2> /dev/null)" ]; then
               sh $RDK_PATH/uploadDumps.sh ${TS} 1 &
          fi
@@ -142,32 +142,32 @@ dumpMemoryStats()
 
 dumpInfo()
 {
-   echo $(date -u +%Y/%m/%d-%H:%M:%S) "process crashed = $1" >> $LOG_PATH/core_log.txt
+   echo $(/bin/timestamp) "process crashed = $1" >> $LOG_PATH/core_log.txt
    notifyCrashedMarker "$1"
-   echo $(date -u +%Y/%m/%d-%H:%M:%S) "signal causing dump = $2" >> $LOG_PATH/core_log.txt
-   echo $(date -u +%Y/%m/%d-%H:%M:%S) "time of dump = $3" >> $LOG_PATH/core_log.txt
+   echo $(/bin/timestamp) "signal causing dump = $2" >> $LOG_PATH/core_log.txt
+   echo $(/bin/timestamp) "time of dump = $3" >> $LOG_PATH/core_log.txt
 }
 
 dumpCoreInfo()
 {
-   echo $(date -u +%Y/%m/%d-%H:%M:%S) "$process crash and uploading the cores" >> $LOG_PATH/core_log.txt
-   echo $(date -u +%Y/%m/%d-%H:%M:%S) "corename = $corename" >> $LOG_PATH/core_log.txt
+   echo $(/bin/timestamp) "$process crash and uploading the cores" >> $LOG_PATH/core_log.txt
+   echo $(/bin/timestamp) "corename = $corename" >> $LOG_PATH/core_log.txt
    t2ValNotify "core_split" "$corename"
-   echo $(date -u +%Y/%m/%d-%H:%M:%S) "processing_corename = $processing_corename" >> $LOG_PATH/core_log.txt
+   echo $(/bin/timestamp) "processing_corename = $processing_corename" >> $LOG_PATH/core_log.txt
 }
 
 dumpFile()
 {
     if [ -f /tmp/coredump_mutex_release ];then rm /tmp/coredump_mutex_release ; fi
     dumpCoreInfo
-    echo $(date -u +%Y/%m/%d-%H:%M:%S) "core-shell core started pid : $$"  >> /opt/logs/core_log.txt
+    echo $(/bin/timestamp) "core-shell core started pid : $$"  >> /opt/logs/core_log.txt
     nice -n 19 gzip -f > $CORE_PATH/$processing_corename
     if [[ $? -ne 0 ]]; then
          rm $CORE_PATH/$processing_corename
          exit 1
     fi
     mv $CORE_PATH/$processing_corename $CORE_PATH/$corename
-    echo $(date -u +%Y/%m/%d-%H:%M:%S) "core-shell core created pid : $$"  >> /opt/logs/core_log.txt
+    echo $(/bin/timestamp) "core-shell core created pid : $$"  >> /opt/logs/core_log.txt
     # fix file permissions
     chmod a+r $CORE_PATH/$corename
     touch /tmp/.$corename.core_dump
@@ -176,9 +176,9 @@ dumpFile()
 
 dumpSystemdLogs()
 {
-    echo $(date -u +%Y/%m/%d-%H:%M:%S) "****************SYSTEMD CRASHED DUMPING LOGS START*****************" >> $LOG_PATH/core_log.txt
+    echo $(/bin/timestamp) "****************SYSTEMD CRASHED DUMPING LOGS START*****************" >> $LOG_PATH/core_log.txt
     journalctl -b  >> $LOG_PATH/core_log.txt
-    echo $(date -u +%Y/%m/%d-%H:%M:%S) "****************SYSTEMD CRASHED DUMPING LOGS END*****************" >> $LOG_PATH/core_log.txt
+    echo $(/bin/timestamp) "****************SYSTEMD CRASHED DUMPING LOGS END*****************" >> $LOG_PATH/core_log.txt
     
     if [ "$SYSLOG_NG_ENABLED" != "true" ] ; then
         sh /lib/rdk/dumpLogs.sh
@@ -206,7 +206,7 @@ if [ "$HDD_ENABLED" = "true" ];then
      dumpFile
      # Call dumpLogs.sh script for systemd crash
      if [ "$1" = "systemd" ]; then
-        echo $(date -u +%Y/%m/%d-%H:%M:%S) "$1 crashed with SIGNAL $2, Dumping Journal logs from boot"  >> $LOG_PATH/core_log.txt
+        echo $(/bin/timestamp) "$1 crashed with SIGNAL $2, Dumping Journal logs from boot"  >> $LOG_PATH/core_log.txt
         dumpSystemdLogs
      fi
      exit 0
@@ -359,7 +359,7 @@ if [ "$SKY_EPG_SUPPORT" = "true" ] || [ "$SKY_SERVICE_LOGGING" == "true" ]; then
     done
 fi
 
-echo $(date -u +%Y/%m/%d-%H:%M:%S) "$1 process is not listed to upload, we are not processing the core file" >> $LOG_PATH/core_log.txt
+echo $(/bin/timestamp) "$1 process is not listed to upload, we are not processing the core file" >> $LOG_PATH/core_log.txt
 
 exit 0
 

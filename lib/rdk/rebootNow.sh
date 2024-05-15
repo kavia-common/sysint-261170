@@ -40,8 +40,7 @@ REBOOTINFO_LOGFILE="/opt/logs/rebootInfo.log"
 REBOOT_REASON_LOGFILE="/opt/logs/rebootreason.log"
 
 rebootLog() {
-    timestamp=`date +%Y-%b-%d_%H-%M-%S`
-    echo "$0: $timestamp: $*" >> $REBOOT_REASON_LOGFILE
+    echo "`/bin/timestamp` :$0: $*" >> $REBOOT_REASON_LOGFILE
 }
 
 rebootLog "Start of rebootNow script"

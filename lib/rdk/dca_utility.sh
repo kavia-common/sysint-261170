@@ -132,11 +132,11 @@ MAX_UPLOAD_ATTEMPTS=3
 RETRY_DELAY=60
 
 dcaLog() {
-    echo "`/bin/timestamp`: $0: $*" >> $RTL_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $RTL_LOG_FILE
 }
 
 tlsLog() { 
-    echo "`/bin/timestamp`: $0: $*" >> $TLS_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $TLS_LOG_FILE
 }
 
 if [ $# -ne 2 ]; then

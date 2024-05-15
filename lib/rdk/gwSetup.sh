@@ -156,7 +156,7 @@ dnsCheckAndUpdate()
          done
     fi
     cp $dns_temp $upnp_resolvFile
-    echo "`/bin/timestamp`: New DNS Servers List: `cat $upnp_resolvFile`" >> $logsFile
+    echo "`/bin/timestamp` : New DNS Servers List: `cat $upnp_resolvFile`" >> $logsFile
 }
 
 if [ -f $preferGWFile ]; then

@@ -81,12 +81,12 @@ CB_BLOCK_FILENAME="/tmp/.lastcodebigfail_peridl"
 #Use log framework to print timestamp and source script name
 swupdateLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $FWDL_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $FWDL_LOG_FILE
 }
 
 tlsLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $TLS_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $TLS_LOG_FILE
 }
 
 #Cert ops STB Red State recovery RDK-30717
@@ -646,9 +646,9 @@ getPeripheralFirmwares()
                 fi
             fi
         elif [ $trigger_download -eq 0 ] && [ $cloud_and_current_fw_versions_same -eq 1 ]; then
-            swupdateLog "`/bin/timestamp`getPeripheralFirmwares: Skipping download of $firmware_version, as current/downloaded image and cloud image are same"
+            swupdateLog "getPeripheralFirmwares: Skipping download of $firmware_version, as current/downloaded image and cloud image are same"
         elif [ $trigger_download -eq 0 ] && [ $cloud_fw_is_lower_version -eq 1 ]; then
-            swupdateLog "`/bin/timestamp`getPeripheralFirmwares: Skipping download of $firmware_version, as cloud fw image is lower version than current/downloaded fw image"
+            swupdateLog "getPeripheralFirmwares: Skipping download of $firmware_version, as cloud fw image is lower version than current/downloaded fw image"
         fi
 
         if [ "$http_code" == "404" ] ; then

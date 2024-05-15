@@ -28,9 +28,9 @@ fi
 log_file="$LOG_PATH/cronjobs_update.log"
 help_strings()
 {
-    echo "ERROR: Argument mismatch" >> $log_file
-    echo "Usage1: cronjobs_update.sh <add/update> <script-name> <new-entry>" >> $log_file
-    echo "Usage2: cronjobs_update.sh <remove/check-entry> <script-name>" >> $log_file
+    echo "`/bin/timestamp` ERROR: Argument mismatch" >> $log_file
+    echo "`/bin/timestamp` Usage1: cronjobs_update.sh <add/update> <script-name> <new-entry>" >> $log_file
+    echo "`/bin/timestamp` Usage2: cronjobs_update.sh <remove/check-entry> <script-name>" >> $log_file
 }
 
 #No argument check
@@ -66,7 +66,7 @@ add()
 check_entry()
 {
     output=`grep -c "$1" $current_cron_file`
-    echo "output=$output" >> $log_file
+    echo "`/bin/timestamp` output=$output" >> $log_file
     echo $output
 }
 
@@ -75,7 +75,7 @@ check_entry()
 # Start crond daemon for yocto builds if not running
 if [ -f /etc/os-release ]; then
     touch /var/spool/cron/root
-    pidof crond >> $log_file
+    echo "`/bin/timestamp` `pidof crond`" >> $log_file
     if [ $? -ne 0 ]; then
         crond -b -L /dev/null -c /var/spool/cron/
     fi
@@ -85,25 +85,25 @@ fi
 current_cron_file="/tmp/cron_list"
 crontab -l -c /var/spool/cron/ > $current_cron_file
 
-echo "`date`:Arguments - 1st:$1, 2nd:$2, 3rd:$3" >> $log_file
+echo "`/bin/timestamp` :Arguments - 1st:$1, 2nd:$2, 3rd:$3" >> $log_file
 if [ "$1" = "remove" ]; then
-    echo "REMOVE" >> $log_file
+    echo "`/bin/timestamp` REMOVE" >> $log_file
     remove "$2"
 fi
 
 if [ "$1" = "add" ]; then
-    echo "ADD" >> $log_file
+    echo "`/bin/timestamp` ADD" >> $log_file
     add "$3"
 fi
 
 if [ "$1" = "update" ]; then
-    echo "UPDATE" >> $log_file
+    echo "`/bin/timestamp` UPDATE" >> $log_file
     remove "$2"
     add "$3"
 fi
 
 if [ "$1" = "check-entry" ]; then
-    echo "ENTRY_CHECK" >> $log_file
+    echo "`/bin/timestamp` ENTRY_CHECK" >> $log_file
     check_entry "$2"
 fi
 
@@ -116,5 +116,5 @@ flock -u 8
 # do not remove the file as this can cause race conditions 
 # rm -rf /tmp/.cronjob.LCK
 
-echo "Exiting cronjobs_update.sh" >> $log_file
+echo "`/bin/timestamp` Exiting cronjobs_update.sh" >> $log_file
 exit 0

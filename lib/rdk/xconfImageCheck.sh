@@ -70,7 +70,7 @@ TLS_LOG_FILE="$LOG_PATH/tlsError.log"
 
 tlsLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $TLS_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $TLS_LOG_FILE
 }
 
 ## RETRY DELAY in secs

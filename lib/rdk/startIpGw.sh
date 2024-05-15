@@ -28,7 +28,7 @@ wifi_interface=`getWiFiInterface`
 interface=`getMoCAInterface`
 
 ipGWLog() {
-    echo "`date -u +%d.%m.%Y_%H:%M:%S`: $0: $*" >> $logsFile
+    echo "`/bin/timestamp` : $0: $*" >> $logsFile
 }
 
 ret=`checkWiFiModule`

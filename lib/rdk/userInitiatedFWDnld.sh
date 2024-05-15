@@ -114,12 +114,12 @@ FOUR_CMDLINE_PARAMS=4
 #Log framework to print timestamp and source script name
 swupdateLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $LOG_FILE
 }
 
 tlsLog()
 {
-    echo "`/bin/timestamp`: $0: $*" >> $TLS_LOG_FILE
+    echo "`/bin/timestamp` : $0: $*" >> $TLS_LOG_FILE
 }
 
 #Cert ops STB Red State recovery RDK-30717

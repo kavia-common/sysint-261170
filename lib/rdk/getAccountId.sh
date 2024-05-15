@@ -38,15 +38,15 @@ getAccountId()
 
     if [ "$accountId" != "" ] ; then
         if [ "$accountIdLen" -lt "$KEY_LEN" ] && [ `expr "$accountId" : ".*[a-zA-Z0-9_-].*"` -gt 0 ] &&  [ `expr "$accountId" : ".*[!@#\$%^\&*()_+].*"` -eq 0 ];  then
-            echo "`/bin/timestamp`: accountId is valid and value retrieved from tr181 param." >> $ACCOUNT_ID_LOG
+            echo "`/bin/timestamp` : accountId is valid and value retrieved from tr181 param." >> $ACCOUNT_ID_LOG
             echo "$accountId"
         else
-            echo "`/bin/timestamp`: accountId is invalid (Id: \"$accountId\" Len:$accountIdLen) as contains special characters or larger than max $KEY_LEN characters." >> $ACCOUNT_ID_LOG
+            echo "`/bin/timestamp` : accountId is invalid (Id: \"$accountId\" Len:$accountIdLen) as contains special characters or larger than max $KEY_LEN characters." >> $ACCOUNT_ID_LOG
             echo "Unknown"
         fi
 
     else
-        echo "`/bin/timestamp`: accountId is empty from $ACCOUNT_ID_TR181_NAME param, sending accountid as Unknown" >> $ACCOUNT_ID_LOG
+        echo "`/bin/timestamp` : accountId is empty from $ACCOUNT_ID_TR181_NAME param, sending accountid as Unknown" >> $ACCOUNT_ID_LOG
         echo "Unknown"
     fi
 }

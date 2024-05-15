@@ -29,7 +29,7 @@
 ##################################################################
 
 if [ $# != 1 ] ; then
-    echo "[BP] Usage: $0 <property_name>" >> /opt/logs/rfcscript.log
+    echo "`/bin/timestamp` [BP] Usage: $0 <property_name>" >> /opt/logs/rfcscript.log
     exit 1
 fi
 
@@ -62,7 +62,7 @@ if [ "$useNewBC" =  "true" ] || [ "$newNTP" =  "true" ]; then
     else
         cgPDf=1
     fi
-    echo "[BP] Returning through tr181 call for $1, result=$result" >> /opt/logs/rfcscript.log
+    echo "`/bin/timestamp` [BP] Returning through tr181 call for $1, result=$result" >> /opt/logs/rfcscript.log
 else
     cgPDf=1
 fi
@@ -71,6 +71,6 @@ if [ $cgPDf -ne 0 ]; then
     if [ -f /etc/getBootstrapProperty.sh ]; then
         result=`/etc/getBootstrapProperty.sh $1`
         echo $result
-        echo "[BP] Returning through getBootstrapProperty call for $1, result=$result" >> /opt/logs/rfcscript.log
+        echo "`/bin/timestamp` [BP] Returning through getBootstrapProperty call for $1, result=$result" >> /opt/logs/rfcscript.log
     fi
 fi

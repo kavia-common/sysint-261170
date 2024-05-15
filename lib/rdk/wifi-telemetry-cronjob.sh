@@ -36,7 +36,7 @@ if [ ! -f /lib/rdk/isFeatureEnabled.sh ]; then
     exit
 fi
 
-dateVariable=`date "+%Y %b %d %H:%M.%S.%6N"`
+dateVariable=`/bin/timestamp`
 
 . /lib/rdk/isFeatureEnabled.sh WIFI_TM_DC
 
