@@ -796,8 +796,8 @@ sendJsonRequestToCloud()
     sendXCONFRequest
     ret=$?
 
-    resp=1
     if [ $ret -ne 0 ] || [ "$http_code" != "200" ] ; then
+	resp=1
         echo "`Timestamp` HTTPS request failed"
     fi
 
