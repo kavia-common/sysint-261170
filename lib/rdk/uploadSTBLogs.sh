@@ -544,8 +544,8 @@ HttpLogUpload()
     http_code="000"
     retries=0
     cbretries=0
-
     S3_MD5SUM=""
+
     uploadLog "RFC_EncryptCloudUpload_Enable:$encryptionEnable"
     if [ "$encryptionEnable" == "true" ]; then
         S3_MD5SUM="$(openssl md5 -binary < $1 | openssl enc -base64)"
@@ -1056,7 +1056,18 @@ else
             rm -rf $item
         fi
     done
-
+    #privcaymodes check
+    if [ "$DEVICE_TYPE" = "mediaclient" ]; then
+        privacyMode=`rbuscli getvalues Device.X_RDKCENTRAL-COM_UserSettings.PrivacyModeChanged | grep "Value" | cut -d":" -f 2 | cut -d" " -f 2`
+        if [ "$privacyMode" = "DO_NOT_SHARE" ]; then
+            uploadLog "Privacy Mode is $privacyMode. Logupload is disabled"
+            #Empty the log files.
+            for f in $LOG_PATH/*; do  >$f; done
+            MAINT_LOGUPLOAD_COMPLETE=4
+            eventSender "MaintenanceMGR" $MAINT_LOGUPLOAD_COMPLETE
+            exit 0
+        fi
+    fi
     getOptOutStatus
     opt_out=$?
     if [ $opt_out -eq 1 ]; then
