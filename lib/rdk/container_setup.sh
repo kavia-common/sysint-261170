@@ -103,6 +103,10 @@ setContainerPermissions()
   chown -R root:dobbyapp /opt/.gstreamer/
   chmod -R g+rwx /opt/.gstreamer
 
+  #Fix for RDKTV-31133
+  chown -R root:dobbyapp /media/apps/.cache/
+  chmod -R g+rwx /media/apps/.cache
+
   # Essos Resource Manager (ERMGR) UDS socket
   chown root:vpu /run/resource
   chmod 775 /run/resource
