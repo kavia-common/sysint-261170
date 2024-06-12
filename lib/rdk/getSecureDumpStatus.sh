@@ -46,6 +46,7 @@ if [ "$SEC_DUMP" = "false" ]; then
 elif [ "$SEC_DUMP" = "true" ]; then
 	if [ ! -f /tmp/.SecureDumpEnable ]; then
         	touch /tmp/.SecureDumpEnable
+	        chmod -R 777 /opt/secure/minidumps
 		echo "[$0]:[SECUREDUMP] Enabled. Dump location changed to /opt/secure." >> /opt/logs/core_log.txt
 	fi
         if [ -f /tmp/.SecureDumpDisable ]; then
@@ -55,5 +56,4 @@ elif [ "$SEC_DUMP" = "true" ]; then
 	MINIDUMPS_PATH="/opt/secure/minidumps"
 	CORE_BACK_PATH="/opt/secure/corefiles_back"
 	PERSISTENT_SEC_PATH="/opt/secure"
-	chmod 777 /opt/secure/minidumps
 fi
