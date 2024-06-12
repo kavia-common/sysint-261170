@@ -92,6 +92,8 @@ if [ -f $RDK_PATH/mtlsUtils.sh ]; then
     . $RDK_PATH/mtlsUtils.sh
 fi
 
+MODEL_NUM=$(getModel)
+
 STATE_RED_LOG_FILE=$LOG_PATH/"swupdate.log"
 TLS_LOG_FILE="$LOG_PATH/tlsError.log"
 
@@ -2567,8 +2569,10 @@ createJsonString ()
     #Included additionalFwVerInfo and partnerId
     if [ "$(getModel)" = "RPI" ]; then
         JSONSTR='eStbMac='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$BOX_MODEL'&localtime='$(getLocalTime)'&timezone='EST05EDT''$CAPABILITIES''
-    else
+    elif [ -z "$MFR_NAME" ]; then
         JSONSTR='eStbMac='$estbMac'&firmwareVersion='$(getFWVersion)'&additionalFwVerInfo='$pdriFwVerInfo''$remoteInfo'&env='$(getBuildType)'&model='$model'&partnerId='$(getPartnerId)'&osClass='$osClass'&accountId='$(getAccountId)'&experience='$(getExperience)'&serial='$(getSerialNumber)'&localtime='$(getLocalTime)'&dlCertBundle='$instBundles'&rdmCatalogueVersion='$insRDMManifestVersion'&timezone='$zoneValue''$ACTIVATE_FLAG''$CAPABILITIES''
+    else
+        JSONSTR='eStbMac='$estbMac'&firmwareVersion='$(getFWVersion)'&additionalFwVerInfo='$pdriFwVerInfo''$remoteInfo'&env='$(getBuildType)'&model='$model'&Manufacturer='$MFR_NAME'&partnerId='$(getPartnerId)'&osClass='$osClass'&accountId='$(getAccountId)'&experience='$(getExperience)'&serial='$(getSerialNumber)'&localtime='$(getLocalTime)'&dlCertBundle='$instBundles'&rdmCatalogueVersion='$insRDMManifestVersion'&timezone='$zoneValue''$ACTIVATE_FLAG''$CAPABILITIES''
     fi
     
     isInStateRed

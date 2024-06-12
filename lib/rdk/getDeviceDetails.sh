@@ -208,7 +208,11 @@ getBuildType()
 
 getModelNum()
 {
-   echo $MODEL_NUM
+   if [ ! -z "$MFR_MODEL" ]; then
+	echo $MFR_MODEL
+   else
+	echo $MODEL_NUM
+   fi
 }
 
 getDeviceType()

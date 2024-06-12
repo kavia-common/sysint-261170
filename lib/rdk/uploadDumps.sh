@@ -298,7 +298,7 @@ RECEIVER="/mnt/nfs/env/Receiver"
 VERSION_FILE="version.txt"
 SKYVERSION_FILE="skyversion.txt"
 boxType=$BOX_TYPE
-modNum=$MODEL_NUM
+modNum=$(getModel)
 # Ensure modNum is not empty
 checkParameter modNum
 

@@ -492,7 +492,12 @@ sendHttpRequestToServer()
     FILENAME=$1
     URL=$2
     #Create json string
+    if [ -z "$MFR_NAME" ]; then
     JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$(getECMMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&timezone='$zoneValue'&partnerId='$(getPartnerId)'&accountId='$(getAccountId)'&experience='$(getExperience)'&version=2'
+    else
+       JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&Manufacturer='$MFR_NAME'&ecmMacAddress='$(getECMMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&timezone='$zoneValue'&partnerId='$(getPartnerId)'&accountId='$(getAccountId)'&experience='$(getExperience)'&version=2'
+
+    fi
     #echo JSONSTR: $JSONSTR
 
     export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/lib:/usr/local/lib
