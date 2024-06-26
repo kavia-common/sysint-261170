@@ -123,6 +123,12 @@ MAINT_CRITICAL_UPDATE=11
 MAINT_REBOOT_REQUIRED=12
 MAINT_FWDOWNLOAD_INPROGRESS=15
 
+#Red Recovery states
+RED_RECOVERY_COMPLETED=0
+RED_RECOVERY_STARTED=1
+RED_RECOVERY_DOWNLOADED=2
+RED_RECOVERY_PROGRAMMED=3
+
 isCriticalUpdate=false # setting default value as false
 
 maintenance_error_flag=0
@@ -133,6 +139,7 @@ MAINTENANCE_MGR_RECORD_FILE="/opt/maintenance_mgr_record.conf"
 #Upgrade events
 FirmwareStateEvent="FirmwareStateEvent"
 ImageDwldEvent="ImageDwldEvent"
+RedStateEvent="RedStateEvent"
 
 ## RETRY DELAY and COUNT
 RETRY_DELAY_XCONF=60
@@ -147,6 +154,7 @@ FILENAME="$PERSISTENT_PATH/response.txt"
 CURL_INFO="$PERSISTENT_PATH/xconf_curl_info"
 CURL_PROGRESS="$PERSISTENT_PATH/curl_progress"
 FWDL_LOG_FILE="$LOG_PATH/swupdate.log"
+RED_STATE_REBOOT="$PERSISTENT_PATH/red_state_reboot"
 
 ## File containing common firmware download state variables
 STATUS_FILE="/opt/fwdnldstatus.txt"
@@ -566,6 +574,11 @@ checkAndEnterStateRed()
         exit 1
     ;;
     esac
+    #Recovery completed event send for the failure case but not due to fatal error
+    if [ -f $RED_STATE_REBOOT ]; then
+             eventManager $RedStateEvent $RED_RECOVERY_COMPLETED
+             rm -rf $RED_STATE_REBOOT
+    fi
 }
 #ends Red state recovery
 
@@ -1030,6 +1043,11 @@ sendTLSRequest()
         swupdateLog "Curl return code : $TLSRet, http code: $http_code"
         if [ $TLSRet -eq 6 ]; then 
            t2CountNotify "xconf_couldnt_resolve" 
+        fi
+        #Recovery completed event send for the success case
+        if [ -f $RED_STATE_REBOOT ] && [ "0x$TLSRet" == "0x0" ]; then
+              eventManager $RedStateEvent $RED_RECOVERY_COMPLETED
+              rm -rf $RED_STATE_REBOOT
         fi
     elif [ "$1" == "DIR" ]; then
         swupdateLog "Attempting Direct connection to CDN server"
@@ -1774,7 +1792,12 @@ imageDownloadToLocalServer ()
         fi
         if [ "$CPU_ARCH" != "x86" ]; then
             eventManager $ImageDwldEvent $IMAGE_FWDNLD_DOWNLOAD_COMPLETE
-        fi    
+        fi
+        isInStateRed
+        redflag=$?
+        if [ $redflag -eq 1 ]; then
+             eventManager $RedStateEvent $RED_RECOVERY_DOWNLOADED
+        fi
         filesize=`stat -c %s $UPGRADE_FILE`
         swupdateLog "Downloaded $UPGRADE_FILE of size $filesize"
         checksum=`md5sum $DIFW_PATH/$UPGRADE_FILE`
@@ -1803,6 +1826,12 @@ postFlash ()
     updateFWDownloadStatus "$cloudProto" "Success" "$cloudImmediateRebootFlag" "" "$dnldVersion" "$cloudFWFile" "$runtime" "Validation complete" "$DelayDownloadXconf"
     eventManager $FirmwareStateEvent $FW_STATE_VALIDATION_COMPLETE
     eventManager $ImageDwldEvent $IMAGE_FWDNLD_FLASH_COMPLETE
+    isInStateRed
+    redflag=$?
+    if [ $redflag -eq 1 ]; then
+         eventManager $RedStateEvent $RED_RECOVERY_PROGRAMMED
+         touch $RED_STATE_REBOOT
+    fi
     if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" = "xtrue" ]; then
         eventManager "MaintenanceMGR" $MAINT_FWDOWNLOAD_COMPLETE
     fi
@@ -2856,6 +2885,11 @@ sendJsonRequestToCloud()
 
     updateFWDownloadStatus "" "" "" "" "" "" "$runtime" "Requesting" "$DelayDownloadXconf"
     eventManager $FirmwareStateEvent $FW_STATE_REQUESTING
+    isInStateRed
+    redflag=$?
+    if [ $redflag -eq 1 ]; then
+          eventManager $RedStateEvent $RED_RECOVERY_STARTED
+    fi
     sendXCONFRequest 
     ret=$?
     resp=1
