@@ -40,6 +40,12 @@ if [ -f /usr/bin/controlFactory ]; then
     rm -rf /opt/tiNVfile.nv /opt/tiNVfile.tmp; # remove all NVM files
 fi
 
+WIFI_BIN_LOC=${WIFI_BIN_LOC:=/usr/bin/}
+
+# Wifi data cleanup
+if [ -f $WIFI_BIN_LOC/mfr_wifiEraseAllData ]; then
+    $WIFI_BIN_LOC/mfr_wifiEraseAllData
+fi
 
 if [ -f /etc/os-release ];then
     echo "Warehouse Reset:Stopping the services"
@@ -217,13 +223,6 @@ if [ "$MODEL_NUM" = "pi" ] || [ "$DEVICE_TYPE" = "mediaclient" ];then
      if [ -f /opt/prefered-gateway ]; then rm -rf /opt/prefered-gateway; fi
      if [ -e /opt/tr69agent-db ]; then rm -rf /opt/tr69agent-db; fi
      if [ -e /opt/secure/tr69agent-db ]; then rm -rf /opt/secure/tr69agent-db; fi
-
-     WIFI_BIN_LOC=${WIFI_BIN_LOC:=/usr/bin/}
-
-     # Wifi data cleanup
-     if [ -f $WIFI_BIN_LOC/mfr_wifiEraseAllData ]; then
-         $WIFI_BIN_LOC/mfr_wifiEraseAllData
-     fi
 
      if [ -f /lib/rdk/ubi-volume-cleanup.sh ];then
 
