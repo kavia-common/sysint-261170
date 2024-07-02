@@ -353,7 +353,7 @@ sendTLSRequestForImageDownload()
             cmd="$cmd  --cert-status"
         fi    
     fi
-    if [ "$mTlsXConfDownload" == "true" ] && [ "$direct_CDN" != "true" ]; then
+    if [ "$mTlsXConfDownload" == "true" ] && [ "$direct_CDN" != "true" ] && [ "$UseCodebig" -ne 1 ]; then
          TLSRet=` exec_curl_mtls "$cmd" "swupdateLog"`
          cat $HTTP_CODE > $CURL_INFO
     else
