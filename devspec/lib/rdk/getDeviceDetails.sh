@@ -94,6 +94,11 @@ getModelNum()
    echo $MODEL_NUM
 }
 
+getDeviceType()
+{
+   echo $DEVICE_TYPE
+}
+
 getBluetoothMac()
 {
     bluetooth_mac="00:00:00:00:00:00"
@@ -125,6 +130,7 @@ executeServiceRequest()
 		executeServiceRequest "wifi_mac"
 		executeServiceRequest "eth_mac"
 		executeServiceRequest "model_number"
+		executeServiceRequest "device_type"
 		executeServiceRequest "build_type"
 		executeServiceRequest "imageVersion"
                 executeServiceRequest "bluetooth_mac"
@@ -172,6 +178,10 @@ executeServiceRequest()
 		modelNum=`getModelNum`
 		echo "$modelNum" > /tmp/.model_number
                 ;;
+      "device_type")
+                deviceType=`getDeviceType`
+                echo "$deviceType" > /tmp/.device_type
+                ;;
       "imageVersion")
 		FWVersion=`getFWVersion`
   		echo "$FWVersion" > /tmp/.imageVersion
@@ -212,8 +222,8 @@ executeServiceRequestOutput()
 {
 	logMsg "output"
 
-        printf "estb_mac=%s\nwifi_mac=%s\neth_mac=%s\nmodel_number=%s\nbuild_type=%s\nimageVersion=%s\nboxIP=%s\nbluetooth_mac=%s\nrf4ce_mac=%s\n" \
-                 "$MacAddress" "$WiFiMac" "$EtherMac" "$modelNum" "$buildType" "$FWVersion" "$IPAddress" "$BluetoothMac" "$RF4CEMac" | sort > $deviceDetailsCache
+        printf "estb_mac=%s\nwifi_mac=%s\neth_mac=%s\nmodel_number=%s\ndevice_type=%s\nbuild_type=%s\nimageVersion=%s\nboxIP=%s\nbluetooth_mac=%s\nrf4ce_mac=%s\n" \
+                 "$MacAddress" "$WiFiMac" "$EtherMac" "$modelNum" "$deviceType" "$buildType" "$FWVersion" "$IPAddress" "$BluetoothMac" "$RF4CEMac" | sort > $deviceDetailsCache
 }
 
 updateMissingParameters()
