@@ -351,7 +351,8 @@ if [ "$SKY_EPG_SUPPORT" = "true" ] || [ "$SKY_SERVICE_LOGGING" == "true" ]; then
         "VoiceSearchDaemon" "VoiceSearchDaem"
         "ASNetworkService" "ASNetworkServic"
         "ASConviva" "SkyBrowserLaunc"
-        "AS_CHERRY_STATU" "QNetworkAccessM" )
+        "AS_CHERRY_STATU" "QNetworkAccessM"
+        "civetweb-worker" )
 
     for anAppName in "${APP_NAMES[@]}"; do
         if [ "$1" = "${anAppName}" ]; then
@@ -364,4 +365,3 @@ fi
 echo $(/bin/timestamp) "$1 process is not listed to upload, we are not processing the core file" >> $LOG_PATH/core_log.txt
 
 exit 0
-
