@@ -51,13 +51,15 @@ DHCP_CONFIG_FILE_RUNTIME="/etc/dibbler/client.conf"
 cat $DHCP_CONFIG_FILE_TMP > $DHCP_CONFIG_FILE_RUNTIME
 ifce=$ESTB_INTERFACE
 if [ -f /tmp/wifi-on ]; then
-ifce=$WIFI_INTERFACE
+    ifce=$WIFI_INTERFACE
 fi
 echo "2" > /proc/sys/net/ipv6/conf/$ifce/accept_ra
 echo "1" > /proc/sys/net/ipv6/conf/$ifce/accept_ra_defrtr
+echo "2" > /proc/sys/net/ipv6/conf/$ifce/use_tempaddr
 
 sysctl -w "net.ipv6.conf.$ifce.accept_ra=2"
 sysctl -w "net.ipv6.conf.$ifce.accept_ra_defrtr=1"
+sysctl -w "net.ipv6.conf.$ifce.use_tempaddr=2"
 
 sleep 2
 sed -i "s/RDK-ESTB-IF/${ifce}/g"  $DHCP_CONFIG_FILE_RUNTIME
