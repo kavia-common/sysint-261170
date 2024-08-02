@@ -267,6 +267,8 @@ else
          dumpFile
      elif [ "$1" = "fogcli" ] || [ "$1" = "BaseDlFragDl" ]; then
          dumpFile
+     elif [ "$1" = "logrotate" ]; then
+	 dumpFile
      else
            echo ""
      fi
