@@ -32,6 +32,9 @@ if [ "$DEVICE_TYPE" != "mediaclient" ]; then
      . $RDK_PATH/commonUtils.sh
 fi
 
+#append a suffix to the logupload folder to avoid conflict with uploadSTBlogs
+DCM_LOG_PATH=${DCM_LOG_PATH}_uploadnow
+
 MAC=`getMacAddressOnly`
 dt=`date "+%m-%d-%y-%I-%M%p"`
 LOG_FILE=$MAC"_Logs_$dt.tgz"
