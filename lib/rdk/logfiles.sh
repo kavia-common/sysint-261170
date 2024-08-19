@@ -484,7 +484,10 @@ if [ "$DEVICE_TYPE" ==  "XHC1" ];then
 
         libledgerLog="libledger.log"
         libledgerLogsBackup="libledger.log.*"
-        
+
+	libcertifierLog="libcertifier.log"
+	libcertifierLogsBackup="libcertifier.log.*"
+
         xw3systeminfoLog="xw3_last_system_info.log"
         xw3systeminfoLogsBackup="xw3_last_system_info.log.*"
 
@@ -736,6 +739,7 @@ backupAppBackupLogFiles()
 	moveFiles $opern $source $thermalControlLogsBackup $destn
         moveFiles $opern $source $xwrebootInfoLogsBackup $destn
         moveFiles $opern $source $libledgerLogsBackup $destn
+	moveFiles $opern $source $libcertifierLogsBackup $destn
         moveFiles $opern $source $xw3systeminfoLogsBackup $destn
         moveFiles $opern $source $accessmanagerLogsBackup $destn
         moveFiles $opern $source $bootUpLogsBackup $destn
@@ -1169,6 +1173,7 @@ backupSystemLogFiles()
 	if [ -f $source/$thermalControlLog ] ; then $operation $source/$thermalControlLog $destn; fi
         if [ -f $source/$xwrebootInfoLog ] ; then $operation $source/$xwrebootInfoLog $destn; fi
         if [ -f $source/$libledgerLog ] ; then $operation $source/$libledgerLog $destn; fi
+	if [ -f $source/$libcertifierLog ] ; then $operation $source/$libcertifierLog $destn; fi
         if [ -f $source/$xw3systeminfoLog ] ; then $operation $source/$xw3systeminfoLog $destn; fi
         if [ -f $source/$accessmanagerLog ] ; then $operation $source/$accessmanagerLog $destn; fi
         if [ -f $source/$netmonitorLog ] ; then $operation $source/$netmonitorLog $destn; fi

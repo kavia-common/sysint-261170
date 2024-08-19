@@ -263,6 +263,7 @@ fi
 
 if [ "$DEVICE_TYPE" ==  "XHC1" ];then
         logRotateFramework $libledgerLog $logRotateGenericCount $libledgerLogRotateSize
+	logRotateFramework $libcertifierLog $logRotateGenericCount $libcertifierLogRotateSize
         logRotateFramework $matterSDKLog $logRotateGenericCount $matterSDKLogRotateSize
         logRotateFramework $streamsrvLog $logRotateGenericCount $streamsrvLogRotateSize
         logRotateFramework $stunnelHttpsLog $logRotateGenericCount $stunnelHttpsLogRotateSize
