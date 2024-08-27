@@ -1,14 +1,15 @@
 [Unit]
 Description=DOCSIS IP Connectivity
-After=moca.service
+After=moca.service tr69hostif.service network@eth0.service network@wlan0.service
 
 [Service]
 Type=forking
 EnvironmentFile=/etc/device.properties
-ExecStart=-/bin/sh -c '/lib/rdk/dibbler_start_client.sh'
+ExecStart=/lib/rdk/dibbler_start_client.sh
 TimeoutStartSec=30s
-Restart=always
+Restart=on-failure
 RemainAfterExit=yes
+PIDFILE=/tmp/dibbler/client.pid
 
 [Install]
 WantedBy=multi-user.target
