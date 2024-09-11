@@ -651,18 +651,19 @@ if [ "$SOC" = "RTK" ]; then
     prevrebootreason=""
     if [ ! -z "$rebootReason" ]; then
         # we have reboot reason now, just print it
-        echo "PreviousRebootReason: $rebootReason" >> $KERNEL_LOG_FILE
-        prevrebootreason="$rebootReason"
+        prevrebootreason=`echo $rebootReason | tr '[:upper:]' '[:lower:]'`
+        rebootLog "Already have rebootReason: $rebootReason"
+        echo "PreviousRebootReason: $prevrebootreason" >> $KERNEL_LOG_FILE
     elif [ -f "$PREVIOUS_REBOOT_INFO_FILE" ] && [[ $(grep '\"reason\"' $PREVIOUS_REBOOT_INFO_FILE) ]]; then
         # Try to get reboot reason from PREVIOUS_REBOOT_INFO_FILE
-        prevrebootreason=`grep '\"reason\"' $PREVIOUS_REBOOT_INFO_FILE | cut -d',' -f1 | cut -d':' -f2 | cut -d'"' -f2`
+        prevrebootreason=`grep '\"reason\"' $PREVIOUS_REBOOT_INFO_FILE | cut -d',' -f1 | cut -d':' -f2 | cut -d'"' -f2 | tr '[:upper:]' '[:lower:]'`
         rebootLog "Get previous reboot reason from $PREVIOUS_REBOOT_INFO_FILE - prevrebootreason: $prevrebootreason"
         if [ ! -z "$prevrebootreason" ]; then
             echo "PreviousRebootReason: $prevrebootreason" >> $KERNEL_LOG_FILE
         fi
     fi
 
-    # if we didn't any reboot reason yet.
+    # if we don't have any reboot reason yet.
     if [ -z "$prevrebootreason" ]; then
         rebootLog "Get reboot reason from get-reboot-reason.sh..."
         if [ -f /lib/rdk/get-reboot-reason.sh ]; then
