@@ -369,3 +369,67 @@ getEstbMacAddressWithoutColon()
 {
     echo `/bin/MfrUtil devicemac | tail -n 1 | sed -e 's/://g'`
 }
+
+
+#getPrivacyControlMode is implemented to get the privicyMode settings from the Thunder API
+#it tages any logger function as argument, if none is given then it will use echo to print
+#it returns SHARE / DO_NOT_SHARE based on the API the default value is SHARE
+
+getPrivacyControlMode() {
+    local logger_local="echo"
+    [ -n "$1" ] && logger_local=$1
+    $logger_local "[INFO] : getPrivacyControlMode : Entering"
+    local FUNCTION_NAME="getPrivacyControlMode"
+    local DEFAULT_VALUE="SHARE"
+    local PRIVACY_MODE_JSON='{"jsonrpc":"2.0","id":"3","method": "org.rdk.System.getPrivacyMode" }'
+    local CMDS=''
+    local execStat=''
+    local TOKEN=''
+    local CURL_HEADER=''
+    local CURL_URL="http://127.0.0.1:9998/jsonrpc"
+    local CURL_CMD=''
+    local ret=$DEFAULT_VALUE
+
+    CMDS=$(WPEFrameworkSecurityUtility)
+    execStat=$?
+
+    TOKEN=$(echo "$CMDS" | cut -d '"' -f 4)
+
+    if [ "$execStat" -ne 255 ]; then
+        $logger_local "[WARN] : $FUNCTION_NAME : WPEFrameworkSecurityUtility failed to get token; status = $execStat"
+        TOKEN=''  # Ensuring TOKEN is empty since execStat was non-zero
+    fi
+
+    if [ -z "$TOKEN" ]; then
+        $logger_local "[WARN] : $FUNCTION_NAME : WPEFrameworkSecurityUtility Token is empty"
+        CURL_CMD=$(curl -s -d "$PRIVACY_MODE_JSON" -H "Content-Type: application/json" "$CURL_URL")
+        execStat=$?
+    else
+        CURL_HEADER="Authorization: Bearer $TOKEN"
+        CURL_CMD=$(curl -s -d "$PRIVACY_MODE_JSON" -H "$CURL_HEADER" -H "Content-Type: application/json" "$CURL_URL")
+        execStat=$?
+    fi
+
+    if [ "$execStat" -ne 0 ]; then
+        $logger_local "[ERROR] : $FUNCTION_NAME : curl command failed; status = $execStat"
+        $logger_local "[INFO] : getPrivacyControlMode : END : $ret"
+        echo "$ret"
+        return 0
+    fi
+
+    # using shell string manipulations to extract the value of the privacy mode
+    local result_part=""
+    local first_pair=""
+    local value_part=""
+
+    result_part="${CURL_CMD#*\"result\":\{}"
+    result_part="${result_part%%\}*}"
+    first_pair="${result_part%%,*}"
+    value_part="${first_pair#*:}"
+    value_part="${value_part#\"}"
+    ret="${value_part%\"}"
+
+    $logger_local "[INFO] : getPrivacyControlMode : END : $ret"
+    echo "$ret"
+}
+

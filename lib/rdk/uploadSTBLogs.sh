@@ -1073,7 +1073,7 @@ else
     done
     #privcaymodes check
     if [ "$DEVICE_TYPE" = "mediaclient" ]; then
-        privacyMode=`rbuscli getvalues Device.X_RDKCENTRAL-COM_UserSettings.PrivacyModeChanged | grep "Value" | cut -d":" -f 2 | cut -d" " -f 2`
+        privacyMode=$(getPrivacyControlMode uploadLog)
         if [ "$privacyMode" = "DO_NOT_SHARE" ]; then
             uploadLog "Privacy Mode is $privacyMode. Logupload is disabled"
             #Empty the log files.
