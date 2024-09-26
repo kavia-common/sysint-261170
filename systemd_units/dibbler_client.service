@@ -1,6 +1,6 @@
 [Unit]
 Description=DOCSIS IP Connectivity
-After=moca.service tr69hostif.service network@eth0.service network@wlan0.service
+After=moca.service wifi.service tr69hostif.service network@eth0.service network@wlan0.service
 
 [Service]
 Type=forking
