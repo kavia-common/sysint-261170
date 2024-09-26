@@ -51,6 +51,7 @@ if [ "$DEVICE_TYPE" == "mediaclient" ]; then
         if [ "$DEVICE_NAME" == "XiOne" ]||[ "$DEVICE_NAME" == "ES1" ] ; then
             echo "/usr/bin/FlashApp $DOWNLOAD_LOCATION/$UPGRADE_FILE"
             /usr/bin/FlashApp "$DOWNLOAD_LOCATION/$UPGRADE_FILE" >> $LOG_FILE 2>&1
+            ret=$?
         elif [ "$DEVICE_NAME" == "XiOne-SCB" ]; then
             MAX_RETRY=15  # Max timeout is 15 Seconds
             retry=0
@@ -77,8 +78,8 @@ if [ "$DEVICE_TYPE" == "mediaclient" ]; then
         else
             echo "/usr/bin/FlashApp $DOWNLOAD_LOCATION $UPGRADE_FILE"
             /usr/bin/FlashApp $DOWNLOAD_LOCATION $UPGRADE_FILE
+            ret=$?
         fi
-        ret=$?
     else
         echo "FlashApp Utility is missing"
         ret=1
