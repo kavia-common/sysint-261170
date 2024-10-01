@@ -19,8 +19,10 @@
 
 [Unit]
 Description=Parodus restart for authservice
-After=authservice.service
+After=wpeframework.service
 
 [Service]
-ExecStart=/bin/sh -c '/lib/rdk/authservice-parodus-restart.sh'
+ExecStartPre=/bin/sh -c 'echo "`date`: Restarting the service: restart-parodus.service ..!"'
+ExecStart=/bin/systemctl restart parodus.service
+ExecStartPost=/bin/sh -c 'rm -rf /tmp/authservice_parodus_restart'
 
