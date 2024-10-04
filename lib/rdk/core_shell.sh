@@ -350,7 +350,6 @@ if [ "$SKY_EPG_SUPPORT" = "true" ] || [ "$SKY_SERVICE_LOGGING" == "true" ]; then
         "VoiceSearchDaemon" "VoiceSearchDaem"
         "ASNetworkService" "ASNetworkServic"
         "ASConviva" "SkyBrowserLaunc"
-        "WebStorage" "WPENetworkProcess" "WPEWebProcess"
         "AS_CHERRY_STATU" "QNetworkAccessM" )
 
     for anAppName in "${APP_NAMES[@]}"; do
