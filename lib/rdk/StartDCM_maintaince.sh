@@ -34,9 +34,9 @@ fi
 export PATH=$PATH:/usr/bin:/bin:/usr/local/bin:/sbin:/usr/local/lighttpd/sbin:/usr/local/sbin
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/Qt/lib:/usr/local/lib
 
-if [ -f "$RDK_PATH/DCMscript_maintaince.sh" ]
+if [ -f "$RDK_PATH/DCMscript.sh" ]
 then
-    (sh $RDK_PATH/DCMscript_maintaince.sh $DCM_LOG_SERVER $DCM_LOG_SERVER_URL $LOG_SERVER 0 1 >> $DCM_LOG_FILE 2>&1) &
+    (sh $RDK_PATH/DCMscript.sh $DCM_LOG_SERVER $DCM_LOG_SERVER_URL $LOG_SERVER 0 1 >> $DCM_LOG_FILE 2>&1) &
 else
-    echo "$RDK_PATH/DCMscript_maintaince.sh file not found."
+    echo "$RDK_PATH/DCMscript.sh file not found."
 fi

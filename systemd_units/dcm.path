@@ -1,0 +1,10 @@
+[Unit]
+Description=DCM Path Unit
+After=local-fs.target
+
+[Path]
+PathExists=/opt/bspcomplete.ini
+Unit=dcm.service
+
+[Install]
+WantedBy=multi-user.target

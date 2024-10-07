@@ -75,11 +75,7 @@ if [ -f $pid_file ]; then
         dcmLog "proc entry process name: $processName and running process name `basename $0`"
         if echo "$processName" | grep -q `basename $0`; then
             dcmLog "proc entry cmdline and process name matched."
-            if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
-                MAINT_DCM_INPROGRESS=13
-                eventSender "MaintenanceMGR" $MAINT_DCM_INPROGRESS
-            fi
-            dcmLog "DCMscript_maintenance already in progress. New instance not allowed "
+            dcmLog "DCMscript already in progress. New instance not allowed "
             exit 0
         fi
     fi
@@ -132,11 +128,6 @@ if [ $# -ne 5 ]
 then
     dcmLog "Argument does not match"
     echo 0 > $DCMFLAG
-    if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
-    then
-        MAINT_DCM_ERROR=1
-        eventSender "MaintenanceMGR" $MAINT_DCM_ERROR
-    fi
     exit 1
 fi
 
@@ -151,7 +142,7 @@ fi
 # add 10s delay for IARM manager to be ready
 sleep 10
 
-dcmLog "Starting execution of DCMscript_maintaince.sh"
+dcmLog "Starting execution of DCMscript.sh"
 
 ## Trigger Telemetry run for previous boot log files
 dcmLog "Telemetry run for previous boot log files"
@@ -447,8 +438,8 @@ sendTLSDCMCodebigRequest()
 
     case $TLSRet in
         35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
-            tlsLog "CERTERR, MAINT_DCM, $TLSRet, $FQDN"
-            t2ValNotify "certerr_split" "MAINT_DCM, $TLSRet, $FQDN"
+            tlsLog "CERTERR, $TLSRet, $FQDN"
+            t2ValNotify "certerr_split", "$TLSRet, $FQDN"
             ;;
     esac
 }
@@ -478,8 +469,8 @@ sendTLSDCMRequest()
 
     case $TLSRet in
         35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
-            tlsLog "CERTERR, MAINT_DCM, $TLSRet, $FQDN"
-            t2ValNotify "certerr_split" "MAINT_DCM, $TLSRet, $FQDN"
+            tlsLog "CERTERR, $TLSRet, $FQDN"
+            t2ValNotify "certerr_split", "$TLSRet, $FQDN"
             ;;
 
     esac
@@ -755,23 +746,14 @@ scheduleSupplementaryServices() {
     else
         dcmLog "Nothing to do here for uploadCheck value = $uploadCheck"
     fi
+    local cron_hr=`cat $OUTFILE | grep 'urn:settings:CheckSchedule:cron' | cut -d '=' -f2 | cut -d ' ' -f2`
+    local cron_min=`cat $OUTFILE | grep 'urn:settings:CheckSchedule:cron' | cut -d '=' -f2 | cut -d ' ' -f1`
+    local tz_mode=`cat $OUTFILE | grep 'urn:settings:TimeZoneMode' | cut -d '=' -f2 | xargs`
+
+    if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
+        save_maintenance_info "$cron_hr" "$cron_min" "$tz_mode"
+    fi
 }
-
-if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
-interrupt_DCM_onabort()
-{
-     dcmLog "DCM is interrupted due to the maintenance abort"
-
-     pid_file="/tmp/.dcm-utility.pid"
-     if [ -f $pid_file ]; then
-        rm -rf $pid_file
-     fi
-
-    trap - SIGABRT
-
-    exit
-}
-fi
 
 save_maintenance_info()
 {
@@ -838,11 +820,7 @@ if [ "x$T2_ENABLE" == "xtrue" ]; then
         fi
     done
     scheduleSupplementaryServices $T2_DCM_CONFIG
-
-    if [ "x$ENABLE_MAINTENANCE" != "xtrue" ]
-    then
-       exit 0
-    fi
+    exit 0
 fi
 
 if [ "x$T2_ENABLE" != "xtrue" ]; then
@@ -896,12 +874,6 @@ if [ "x$T2_ENABLE" != "xtrue" ]; then
      done
 fi
 
-if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
-    trap 'interrupt_DCM_onabort' SIGABRT
-fi
-
-MAINT_DCM_COMPLETE=0
-MAINT_DCM_ERROR=1
 IARM_BUS_DCM_NEW_START_TIME_EVENT=1  # as per the enum in header
 
 # Enable telemetry profile creation during boot-up
@@ -918,7 +890,6 @@ do
     ret=1
     if [ "$DEVICE_TYPE" != "mediaclient" ] && [ "$estbIp" == "$default_IP" ] ; then
         ret=0
-        maintenance_error_flag=1
     fi
     while [ $ret -ne 0 ]
     do
@@ -946,10 +917,6 @@ do
                 dcmLog "$RETRY_COUNT tries failed. Giving up..."
                 rm -rf $FILENAME $CURL_INFO
                 # all the retries faild and giving up .. before exit post an ERROR to MaintenanceMgr Plugin
-                if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
-                then
-                       eventSender "MaintenanceMGR" $MAINT_DCM_ERROR
-                fi
                 if [ -f $PREVIOUS_CRON_FILE ]; then
                     cron=`cat $PREVIOUS_CRON_FILE | grep cron | cut -d ":" -f2`
                     sleep_time=`cat $PREVIOUS_CRON_FILE | grep sleep_time | cut -d ":" -f2`
@@ -1010,7 +977,6 @@ do
                     fi
                     echo "cron:$cron" > $PREVIOUS_CRON_FILE
                     echo "sleep_time:$sleep_time" >> $PREVIOUS_CRON_FILE
-                    maintenance_error_flag=0
 
                     cron=''
                     cron_hr=`cat /tmp/DCMSettings.conf | grep 'urn:settings:CheckSchedule:cron' | cut -d '=' -f2 | cut -d ' ' -f2`
@@ -1022,7 +988,6 @@ do
                     fi
                 else
                     #echo " `/bin/timestamp` Failed to read 'urn:settings:LogUploadSettings:UploadSchedule:levelone:cron' from DCMSettings.conf." >> $LOG_PATH/dcmscript.log
-                    maintenance_error_flag=1
                     dcmLog "Failed to read \"schedule\" cronjob value from DCMSettings.conf."
                 fi
  
@@ -1035,27 +1000,9 @@ do
                 fi
 
         else
-                maintenance_error_flag=1
                 dcmLog "/tmp/DCMSettings.conf file not found."
             fi
         fi
     done
     sleep 15
 done
-
-if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
-    trap - SIGABRT
-fi
-
-
-if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
-then
-   if [ "$maintenance_error_flag" -eq 1 ]
-   then
-        dcmLog "Sending MAINT_DCM_ERROR event to MaintenanceMGR"
-        eventSender "MaintenanceMGR" $MAINT_DCM_ERROR
-   else
-        dcmLog "Sending MAINT_DCM_COMPLETE event to MaintenanceMGR"
-        eventSender "MaintenanceMGR" $MAINT_DCM_COMPLETE
-   fi
-fi

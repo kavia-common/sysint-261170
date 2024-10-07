@@ -1,0 +1,11 @@
+[Unit]
+Description=DCM Service
+After=local-fs.target tr69hostif.service var-volatile-cron.service
+
+[Service]
+Type=oneshot
+ExecStart=/lib/rdk/StartDCM.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
