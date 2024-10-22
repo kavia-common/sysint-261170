@@ -149,6 +149,12 @@ getEstbMacAddress()
     fi
 }
 
+getMigrationReadyStatus()
+{
+    MigrationReady=$(tr181 -g Device.DeviceInfo.MigrationPreparer.MigrationReady 2>&1 > /dev/null)
+    echo $MigrationReady
+}
+
 # Return system uptime in seconds
 Uptime()
 {

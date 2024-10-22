@@ -127,6 +127,11 @@ if [ -e /lib/rdk/device-specific-reset.sh ]; then
     /lib/rdk/device-specific-reset.sh "WAREHOUSE" "CLEAN-CONFIG"
 fi
 
+#Remove migration related files
+if [ -f /opt/secure/migration/migration_data_store.json ];then rm -rf /opt/secure/migration/migration_data_store.json ; fi
+if [ -f /opt/secure/migration/migrationready.txt ];then rm -rf /opt/secure/migration/migrationready.txt ; fi
+if [ -f /opt/.bootversion ];then rm -rf /opt/.bootversion ; fi
+
 # DRM data cleanup
 PROVISION_PROPERTIES=/etc/provision.properties
 RT_PROTOCOL_VERSION=$(sed -n 's/^RT_PROTOCOL_VERSION=//p' $PROVISION_PROPERTIES)
