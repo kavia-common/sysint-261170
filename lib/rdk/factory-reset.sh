@@ -169,6 +169,7 @@ if [ -d /opt/upnp ]; then rm -rf /opt/upnp/*;fi
 if [ -L /opt/www/htmldiag ]; then rm -f /opt/www/htmldiag;fi
 if [ -f /opt/tmtryoptout ];then rm -rf /opt/tmtryoptout ; fi
 if [ -f /opt/continuewatching.json ];then rm -rf /opt/continuewatching.json ; fi
+if [ -f /opt/user_preferences.conf ];then rm -rf /opt/user_preferences.conf; fi
 
 if [ -f /opt/secure/Apparmor_blocklist ];then rm -rf /opt/secure/Apparmor_blocklist ; fi
 
@@ -218,6 +219,7 @@ if [ -d /opt/systemd ]; then rm -rf /opt/systemd; fi
 # Kill the nrdPluginApp first, else the /opt/netflix would be re-created by this process.
 killall -s SIGKILL nrdPluginApp
 if [ -e /opt/netflix ]; then rm -rf /opt/netflix; fi
+if [ -d "${SD_CARD_APP_MOUNT_PATH}/netflix" ]; then rm -rf "${SD_CARD_APP_MOUNT_PATH}/netflix"; fi
 if [ -d "${SD_CARD_MOUNT_PATH}/netflix" ]; then rm -rf "${SD_CARD_MOUNT_PATH}/netflix"; fi
 # BT data cleanup
 if [ -d /opt/lib/bluetooth ]; then rm -rf /opt/lib/bluetooth; fi
