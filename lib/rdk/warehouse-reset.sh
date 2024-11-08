@@ -205,6 +205,8 @@ rm -rf /tmp/currently_running_image_name
 rm -rf /opt/.dnldURL
 #Removing proxy mapping file
 rm -rf /opt/apps/common/proxies.conf
+# Remove the whoami persistent file
+if [ -f /opt/whoami.store ];then rm -rf /opt/whoami.store ; fi
 
 if [ -L /opt/www/htmldiag ]; then rm -f /opt/www/htmldiag; fi
 if [ -L /opt/www/htmldiag2 ]; then rm -f /opt/www/htmldiag2; fi

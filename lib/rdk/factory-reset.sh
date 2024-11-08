@@ -172,6 +172,8 @@ if [ -f /opt/continuewatching.json ];then rm -rf /opt/continuewatching.json ; fi
 if [ -f /opt/user_preferences.conf ];then rm -rf /opt/user_preferences.conf; fi
 
 if [ -f /opt/secure/Apparmor_blocklist ];then rm -rf /opt/secure/Apparmor_blocklist ; fi
+# Remove the whoami persistent file
+if [ -f /opt/whoami.store ];then rm -rf /opt/whoami.store ; fi
 
 if [ -e /lib/rdk/device-specific-reset.sh ]; then
     echo "Factory Reset: Clean configs specific ti the device"
