@@ -18,6 +18,8 @@
 # limitations under the License.
 ##############################################################################
 
+NF_TMP_FILE=/opt/netflix/NetflixFirstLaunchMarkFile
+
 setupContainerBundle()
 {
   SRC_DIR=$1
@@ -290,3 +292,8 @@ if [ "$BUILD_TYPE" = "vbn" ]; then
     sed -i '/"portForwarding":/a "hostToContainer": [\n{\n"protocol": "tcp",\n"port":10003\n}\n],' /opt/persistent/rdkservices/SearchAndDiscoveryApp/Container/config.json
     echo "`Timestamp` Web Inspector ports opened for VBN builds" >> $LOGFILE
 fi
+
+# Deleting the temporary file created by Netflix
+if [ -f "$NF_TMP_FILE" ]; then
+    rm -rf "$NF_TMP_FILE"
+fi 
