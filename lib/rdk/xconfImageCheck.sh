@@ -566,6 +566,7 @@ createJsonString () {
     else
         ACTIVATE_FLAG='&activationInProgress=true'
     fi
+    MFR_NAME=`sh $RDK_PATH/getDeviceDetails.sh read manufacturer`
     MIGRATION_READY=$(getMigrationReadyStatus)
     #Included additionalFwVerInfo and partnerId
     if [ "$(getModel)" = "RPI" ]; then

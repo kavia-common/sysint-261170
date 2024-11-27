@@ -30,18 +30,6 @@ else
    . /etc/rfc.properties
 fi
 
-echo `mfr_util` | grep 'Modelname' &> /dev/null
-if [ $? == 0 ]; then
-   export MFR_MODEL=`mfr_util --Modelname`
-   echo "$MFR_MODEL" > /tmp/.device_model_number
-fi
-
-echo `mfr_util` | grep 'Manufacturer' &> /dev/null
-if [ $? == 0 ]; then
-   export MFR_NAME=`mfr_util --Manufacturer`
-   echo "$MFR_NAME" > /tmp/.manufacturer
-fi
-
 processCheck()
 {
    count=`ps | grep $1 | grep -v grep | wc -l`
@@ -196,10 +184,9 @@ getModel()
     if [ "$DEVICE_TYPE" = "hybrid" ] ; then
         model=`sh $RDK_PATH/getDeviceDetails.sh read model`
         echo $model
-    elif [ ! -z "$MFR_MODEL" ]; then
-	echo "$MFR_MODEL"
     else
-        echo "$MODEL_NUM"
+        model_number=`sh $RDK_PATH/getDeviceDetails.sh read model_number`
+        echo $model_number
     fi
 }
 

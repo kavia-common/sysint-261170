@@ -491,6 +491,7 @@ sendHttpRequestToServer()
     resp=0
     FILENAME=$1
     URL=$2
+    MFR_NAME=`sh $RDK_PATH/getDeviceDetails.sh read manufacturer`
     #Create json string
     if [ -z "$MFR_NAME" ]; then
     JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$(getECMMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&timezone='$zoneValue'&partnerId='$(getPartnerId)'&accountId='$(getAccountId)'&experience='$(getExperience)'&version=2'

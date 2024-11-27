@@ -20,9 +20,8 @@
 
 . /etc/include.properties
 . /etc/device.properties
-. /lib/rdk/utils.sh
 
-MODEL_NUM=$(getModel)
+MODEL_NUM=`sh $RDK_PATH/getDeviceDetails.sh read model_number`
 
 LOG_FILE="/opt/logs/swupdate.log"
 #Use log framework to print timestamp and source script name

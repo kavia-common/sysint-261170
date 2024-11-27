@@ -92,7 +92,7 @@ if [ -f $RDK_PATH/mtlsUtils.sh ]; then
     . $RDK_PATH/mtlsUtils.sh
 fi
 
-MODEL_NUM=$(getModel)
+MODEL_NUM=`sh $RDK_PATH/getDeviceDetails.sh read model_number`
 
 STATE_RED_LOG_FILE=$LOG_PATH/"swupdate.log"
 TLS_LOG_FILE="$LOG_PATH/tlsError.log"
@@ -2565,6 +2565,7 @@ createJsonString ()
         ACTIVATE_FLAG='&activationInProgress=true'
     fi
 
+    MFR_NAME=`sh $RDK_PATH/getDeviceDetails.sh read manufacturer`
     MIGRATION_READY=$(getMigrationReadyStatus)
     #Included additionalFwVerInfo and partnerId
     if [ "$(getModel)" = "RPI" ]; then
