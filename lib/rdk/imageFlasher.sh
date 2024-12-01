@@ -48,11 +48,11 @@ if [ "$DEVICE_TYPE" == "mediaclient" ]; then
     if [ -f /usr/bin/FlashApp ];then
         # Flashing the image
         # XiOne Specific Flashing
-        if [ "$DEVICE_NAME" == "XiOne" ]||[ "$DEVICE_NAME" == "ES1" ] ; then
+	if [ "${SOC}" == "RTK" ] && ([ "$DEVICE_NAME" == "XiOne" ]||[ "$DEVICE_NAME" == "ES1" ]) ; then
             echo "/usr/bin/FlashApp $DOWNLOAD_LOCATION/$UPGRADE_FILE"
             /usr/bin/FlashApp "$DOWNLOAD_LOCATION/$UPGRADE_FILE" >> $LOG_FILE 2>&1
             ret=$?
-        elif [ "$DEVICE_NAME" == "XiOne-SCB" ]; then
+        elif [ "${SOC}" == "BRCM" ] && ([ "$DEVICE_NAME" == "XiOne-SCB" ]||[ "$DEVICE_NAME" == "ES1" ]) ; then
             MAX_RETRY=15  # Max timeout is 15 Seconds
             retry=0
 
@@ -65,7 +65,7 @@ if [ "$DEVICE_TYPE" == "mediaclient" ]; then
                     sleep $SLEEP
                 fi
 
-                #Flashing XiOne
+                #Flashing XiOne/ES1
                 echo "/usr/bin/FlashApp $DOWNLOAD_LOCATION/$UPGRADE_FILE"
                 /usr/bin/FlashApp "$DOWNLOAD_LOCATION/$UPGRADE_FILE" >> $LOG_FILE 2>&1
                 ret=$?
