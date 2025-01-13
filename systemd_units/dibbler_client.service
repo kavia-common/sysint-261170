@@ -9,7 +9,8 @@ ExecStart=/lib/rdk/dibbler_start_client.sh
 TimeoutStartSec=30s
 Restart=on-failure
 RemainAfterExit=yes
-PIDFILE=/tmp/dibbler/client.pid
+PIDFile=/tmp/dibbler/client.pid
+ExecStopPost=/bin/sh -c 'echo -n "" > /tmp/resolv.dnsmasq.dibbler'
 
 [Install]
 WantedBy=multi-user.target
