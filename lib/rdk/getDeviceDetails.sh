@@ -247,6 +247,17 @@ getManufacturer(){
      fi
 }
 
+getBrandName(){
+    if [ "$TURNKEY_ENABLED" == "true" ]; then
+        output=$(mfr_util --Manufacturer 2>&1)
+        if [ -n "$output" ] && ! echo "$output" | grep -iq "failed"; then
+            echo "$output" > /tmp/.brandname
+        fi
+    else
+        echo "$MANUFACTURE" > /tmp/.brandname
+    fi
+}
+
 getDeviceType()
 {
    echo $DEVICE_TYPE
@@ -337,6 +348,7 @@ executeServiceRequest()
 		executeServiceRequest "eth_mac"
 		executeServiceRequest "model_number"
 		executeServiceRequest "manufacturer"
+                executeServiceRequest "brandname"
 		executeServiceRequest "device_type"
 		executeServiceRequest "friendly_id"
 		executeServiceRequest "build_type"
@@ -457,6 +469,9 @@ executeServiceRequest()
                 ;;
       "manufacturer")
 		getManufacturer
+                ;;
+      "brandname")
+		getBrandName
                 ;;
       "device_type")
                 deviceType=`getDeviceType`
