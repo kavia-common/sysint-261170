@@ -25,6 +25,11 @@
 . /etc/include.properties
 . /etc/device.properties
 
+IARM_EVENT_BINARY_LOCATION=/usr/bin
+if [ ! -f /etc/os-release ]; then
+    IARM_EVENT_BINARY_LOCATION=/usr/local/bin
+fi
+
 if [ "$BUILD_TYPE" != "prod" ] && [ -f /opt/dcm.properties ]; then
       . /opt/dcm.properties
 else
@@ -38,6 +43,13 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/Qt/lib:/usr/local/lib
  
 TriggerType=$1
 ON_DEMAND_LOG_UPLOAD=5
+
+LOGUPLOAD_LOG_FILE="$LOG_PATH/dcmscript.log"
+
+logUploadLog()
+{
+    echo "`/bin/timestamp` : $0: $*" >> $LOGUPLOAD_LOG_FILE
+}
 
 #--------------------------------------------------------------------------------------------
 # Arguments 
@@ -69,63 +81,81 @@ checkXpkiMtlsBasedLogUpload()
     else
         useXpkiMtlsLogupload="false"
     fi
-    echo "`/bin/timestamp` xpki based mtls support = $useXpkiMtlsLogupload" >> $LOG_PATH/dcmscript.log
+    logUploadLog "xpki based mtls support = $useXpkiMtlsLogupload"
 }
+
+eventSender() {
+    if [ -f $IARM_EVENT_BINARY_LOCATION/IARM_event_sender ]; then
+        $IARM_EVENT_BINARY_LOCATION/IARM_event_sender $1 $2
+    fi
+}
+
+MAINT_LOGUPLOAD_COMPLETE=4
+MAINT_LOGUPLOAD_ERROR=5
+MAINT_LOGUPLOAD_INPROGRESS=16
 
 #--------------------------------------------------------------------------------------------
 # Main App
 #--------------------------------------------------------------------------------------------
  upload_protocol=`cat /tmp/DCMSettings.conf | grep 'LogUploadSettings:UploadRepository:uploadProtocol' | cut -d '=' -f2 | sed 's/^"//' | sed 's/"$//'`
  if [ -n "$upload_protocol" ]; then
-     echo "`/bin/timestamp` upload_protocol: $upload_protocol" >> $LOG_PATH/dcmscript.log
+     logUploadLog "upload_protocol: $upload_protocol"
  else
      upload_protocol='HTTP'
-     echo "`/bin/timestamp` 'urn:settings:LogUploadSettings:Protocol' is not found in DCMSettings.conf" >> $LOG_PATH/dcmscript.log
+     logUploadLog "'urn:settings:LogUploadSettings:Protocol' is not found in DCMSettings.conf"
  fi
 
 
  if [ "$upload_protocol" == "HTTP" ]; then
      httplink=`cat /tmp/DCMSettings.conf | grep 'LogUploadSettings:UploadRepository:URL' | cut -d '=' -f2 | sed 's/^"//' | sed 's/"$//'`
      if [ -z "$httplink" ]; then
-         echo "`/bin/timestamp` 'LogUploadSettings:UploadRepository:URL' is not found in DCMSettings.conf, upload_httplink is '$upload_httplink'" >> $LOG_PATH/dcmscript.log
+         logUploadLog "'LogUploadSettings:UploadRepository:URL' is not found in DCMSettings.conf, upload_httplink is '$upload_httplink'"
      else
          upload_httplink=$httplink
-         echo "`/bin/timestamp` upload_httplink is $upload_httplink" >> $LOG_PATH/dcmscript.log
+         logUploadLog "upload_httplink is $upload_httplink"
      fi
-     echo "MTLS preferred" >> $LOG_PATH/dcmscript.log
+     logUploadLog "MTLS preferred"
      checkXpkiMtlsBasedLogUpload
      if [ "$BUILD_TYPE" != "prod" ] && [ -f /opt/dcm.properties ]; then
-        echo "opt override is present. Ignore settings from Bootstrap config"  >> $LOG_PATH/dcmscript.log
+        logUploadLog "opt override is present. Ignore settings from Bootstrap config"
      else
         logUploadEndpointUrl=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.LogUploadEndpoint.URL 2>&1 > /dev/null)
 
         if [ "$logUploadEndpointUrl" ]; then
             upload_httplink="$logUploadEndpointUrl"
-            echo "Setting upload_httplink to $upload_httplink from Bootstrap config logUploadEndpointUrl:$logUploadEndpointUrl"  >> $LOG_PATH/dcmscript.log
+            logUploadLog "Setting upload_httplink to $upload_httplink from Bootstrap config logUploadEndpointUrl:$logUploadEndpointUrl"
         fi
      fi
-     echo "`/bin/timestamp` upload_httplink is $upload_httplink" >> $LOG_PATH/dcmscript.log
+     logUploadLog "upload_httplink is $upload_httplink"
  fi
 
  uploadOnReboot=0
  uploadCheck=`cat /tmp/DCMSettings.conf | grep 'urn:settings:LogUploadSettings:UploadOnReboot' | cut -d '=' -f2 | sed 's/^"//' | sed 's/"$//'`
  if [ "$uploadCheck" == "true" ] && [ "$reboot_flag" == "0" ]; then
      # Execute /sysint/uploadSTBLogs.sh with arguments $tftp_server and 1
-     echo "`/bin/timestamp` The value of 'UploadOnReboot' is 'true', executing script uploadSTBLogs.sh" >> $LOG_PATH/dcmscript.log
+     logUploadLog "The value of 'UploadOnReboot' is 'true', executing script uploadSTBLogs.sh"
      uploadOnReboot=1    
  elif [ "$uploadCheck" == "false" ] && [ "$reboot_flag" == "0" ]; then
      # Execute /sysint/uploadSTBLogs.sh with arguments $tftp_server and 1
-     echo "`/bin/timestamp` The value of 'UploadOnReboot' is 'false', executing script uploadSTBLogs.sh" >> $LOG_PATH/dcmscript.log    
+     logUploadLog "The value of 'UploadOnReboot' is 'false', executing script uploadSTBLogs.sh"    
  else 
-     echo "Nothing to do here for uploadCheck value = $uploadCheck" >> $LOG_PATH/dcmscript.log	 
+     logUploadLog "Nothing to do here for uploadCheck value = $uploadCheck" 
  fi
 
 if [ ! -z "$TriggerType" ] && [ $TriggerType -eq $ON_DEMAND_LOG_UPLOAD ]; then
     # Appp triggered log upload call waits for return status to determine SUCCESS or FAILURE
     # Run with priority in foreground as UI will be waiting for further steps
-    echo "Application triggered on demand log upload" >> $LOG_PATH/dcmscript.log
-    /bin/busybox sh $RDK_PATH/uploadSTBLogs.sh $tftp_server 1 1 $uploadOnReboot $upload_protocol $upload_httplink $TriggerType 2> /dev/null 
+    logUploadLog "Application triggered on demand log upload"
+    /bin/busybox sh $RDK_PATH/uploadSTBLogs.sh $tftp_server 1 1 $uploadOnReboot $upload_protocol $upload_httplink $TriggerType 2> /dev/null
+    result=$?
 else
-    echo "Log upload triggered from regular execution" >> $LOG_PATH/dcmscript.log
+    logUploadLog "Log upload triggered from regular execution"
     nice -n 19 /bin/busybox sh $RDK_PATH/uploadSTBLogs.sh $tftp_server 1 1 $uploadOnReboot $upload_protocol $upload_httplink &
+    result=$?
 fi
+
+if [ $result -ne 0 ] && [ $result -ne 1 ]; then
+    eventSender "MaintenanceMGR" $MAINT_LOGUPLOAD_ERROR
+fi
+
+logUploadLog "Log Upload execution done"

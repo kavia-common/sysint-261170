@@ -68,10 +68,11 @@ DOWNLOAD_IN_PROGRESS="Download In Progress"
 UPGRADE_IN_PROGRESS="Flashing In Progress"
 ESTB_IN_PROGRESS="ESTB in progress"
 
+FWDL_LOG_FILE="$LOG_PATH/swupdate.log"
 #Log framework to print timestamp and source script name
 swupdateLog()
 {
-    echo "`/bin/timestamp` : $0: $*"
+    echo "`/bin/timestamp` : $0: $*" >> $FWDL_LOG_FILE
 }
 
 eventSender()
@@ -388,3 +389,6 @@ else
     wait
     exit 0
 fi
+
+swupdateLog "swupdate script execution done"
+

@@ -67,6 +67,13 @@ else
 fi
 
 TLS_LOG_FILE="$LOG_PATH/tlsError.log"
+FWDL_LOG_FILE="$LOG_PATH/swupdate.log"
+
+swupdateLog()
+{
+    echo "`/bin/timestamp` : $0: $*" >> $FWDL_LOG_FILE
+}
+
 
 tlsLog()
 {
@@ -173,7 +180,7 @@ if [ -f $PERSISTENT_PATH/swupdate.conf ] && [ $BUILD_TYPE != "prod" ] ; then
     urlString=`grep -v '^[[:space:]]*#' $PERSISTENT_PATH/swupdate.conf`
     echo "$urlString" | grep -q -i "^http.*://"
     if [ $? -ne 0 ]; then
-        echo "`Timestamp` Device configured with an invalid overriden URL : $urlString !!! Exiting from Image Upgrade process..!"
+        swupdateLog "Device configured with an invalid overriden URL : $urlString !!! Exiting from Image Upgrade process..!"
         exit 0
     fi
 fi
@@ -185,7 +192,7 @@ Fwupdate_auto_exclude=`tr181 -D Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.F
 mTlsXConfDownload=$(tr181Set Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.MTLS.mTlsXConfDownload.Enable 2>&1 > /dev/null)
 
 if [ "$Fwupdate_auto_exclude" == "true" ] && [ $BUILD_TYPE != "prod" ] && [ ! $urlString ] ; then
-    echo "Device excluded from firmware update. Exiting !!"
+    swupdateLog "Device excluded from firmware update. Exiting !!"
     exit 0
 fi
 
@@ -195,7 +202,7 @@ if [ -f $CURL_PROGRESS ]; then
 fi
 
 DisableForcedHttps=`tr181Set Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.EnableHttpCDL.Enable 2>&1 > /dev/null`
-echo "`Timestamp` RFC value for enabling HTTP download is : $DisableForcedHttps"
+swupdateLog "RFC value for enabling HTTP download is : $DisableForcedHttps"
 
 IsDirectBlocked()
 {
@@ -204,10 +211,10 @@ IsDirectBlocked()
         modtime=$(($(date +%s) - $(date +%s -r $DIRECT_BLOCK_FILENAME)))
         remtime=$((($DIRECT_BLOCK_TIME/3600) - ($modtime/3600)))
         if [ "$modtime" -le "$DIRECT_BLOCK_TIME" ]; then
-            echo "`Timestamp` ImageUpgrade: Last direct failed blocking is still valid for $remtime hrs, preventing direct"
+            swupdateLog "ImageUpgrade: Last direct failed blocking is still valid for $remtime hrs, preventing direct"
             directret=1
         else
-            echo "`Timestamp` ImageUpgrade: Last direct failed blocking has expired, removing $DIRECT_BLOCK_FILENAME, allowing direct"
+            swupdateLog "ImageUpgrade: Last direct failed blocking has expired, removing $DIRECT_BLOCK_FILENAME, allowing direct"
             rm -f $DIRECT_BLOCK_FILENAME
         fi
     fi
@@ -221,10 +228,10 @@ IsCodeBigBlocked()
         modtime=$(($(date +%s) - $(date +%s -r $CB_BLOCK_FILENAME)))
         cbremtime=$((($CB_BLOCK_TIME/60) - ($modtime/60)))
         if [ "$modtime" -le "$CB_BLOCK_TIME" ]; then
-            echo "`Timestamp` ImageUpgrade: Last codebig failed blocking is still valid for $cbremtime mins, preventing codebig"
+            swupdateLog "ImageUpgrade: Last codebig failed blocking is still valid for $cbremtime mins, preventing codebig"
             codebigret=1
         else
-            echo "`Timestamp` ImageUpgrade: Last codebig failed blocking has expired, removing $CB_BLOCK_FILENAME, allowing codebig"
+            swupdateLog "ImageUpgrade: Last codebig failed blocking has expired, removing $CB_BLOCK_FILENAME, allowing codebig"
             rm -f $CB_BLOCK_FILENAME
         fi
     fi
@@ -310,9 +317,9 @@ updateDownloadUrl()
     fi
 
     if [ -f "$DownloadUrlFile" ]; then
-         echo "`Timestamp` $DownloadUrlFile already exists with `cat $DownloadUrlFile`"
+         swupdateLog "$DownloadUrlFile already exists with `cat $DownloadUrlFile`"
     else
-        echo "`Timestamp` Creating $DownloadUrlFile with $cloudFWLocation"
+        swupdateLog "Creating $DownloadUrlFile with $cloudFWLocation"
         echo "$cloudFWLocation" > $DownloadUrlFile
     fi
 }
@@ -373,36 +380,36 @@ checkAndPopulateStateRedDetails()
     isStateRedSupported
     stateSupported=$?
     if [ $stateSupported -eq 0 ]; then
-        echo "checkAndPopulateStateRedDetails: stateRed !!!"
+        swupdateLog "checkAndPopulateStateRedDetails: stateRed !!!"
         redflagset=0
         return
     fi
     CLOUD_URL=$(getServURL)
-    echo " Cloud red state URL $CLOUD_URL"
-    echo " curlReturnValue: $curlReturnValue"
+    swupdateLog " Cloud red state URL $CLOUD_URL"
+    swupdateLog " curlReturnValue: $curlReturnValue"
     #Enter state red on ssl or cert errors
     case $curlReturnValue in
     35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
-        echo "checkAndPopulateStateRedDetails: Curl SSL/TLS error ($curlReturnValue). Populate FILENAME with stateRed details!!!"
+        swupdateLog "checkAndPopulateStateRedDetails: Curl SSL/TLS error ($curlReturnValue). Populate FILENAME with stateRed details!!!"
         if [ -f /etc/ssl/certs/RedRecovery.p12 ]; then
             if [ ! -f /usr/bin/GetConfigFile ]; then
-                echo "Error: State Red GetConfigFile Not Found"
+                swupdateLog "Error: State Red GetConfigFile Not Found"
                 redflagset=0
                 exit 127
             fi
                 if [ "$1" == "XCONF" ]; then
                     CURL_CMD="GetConfigFile /tmp/stateredxpki stdout | sed -e 's/^/--pass /' | curl -vv $TLS --cert-type P12 --cert /etc/ssl/certs/RedRecovery.p12 --config /dev/stdin --connect-timeout $CURL_TLS_TIMEOUT $CURL_OPTION '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" -m 10"
                 else
-                    echo "Error: State Red Valid [$1] Configuation value not passed"
+                    swupdateLog "Error: State Red Valid [$1] Configuation value not passed"
                 fi
                 if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
                     CURL_CMD="$CURL_CMD --cert-status"
                 fi
-                echo "State Red Recovery CURL_CMD: [`echo "$CURL_CMD" | cut -d "|" -f3`]"
+                swupdateLog "State Red Recovery CURL_CMD: [`echo "$CURL_CMD" | cut -d "|" -f3`]"
                 eval $CURL_CMD > $HTTP_CODE
                 TLSRet=$?
         else
-            echo "Error: State Red Recovery, cert not found"
+            swupdateLog "Error: State Red Recovery, cert not found"
             redflagset=0
             exit 127
         fi
@@ -418,7 +425,7 @@ sendTLSCodebigRequest()
     echo "000" > $HTTP_CODE     # provide a default value in $HTTP_CODE
 
     if [ "$1" == "XCONF" ]; then
-        echo "Attempting $TLS connection to Codebig XCONF server"
+        swupdateLog "Attempting $TLS connection to Codebig XCONF server"
         if [ -f /lib/rdk/logMilestone.sh ];then
             sh /lib/rdk/logMilestone.sh "CONNECT_TO_XCONF_CDL"
         fi
@@ -428,9 +435,9 @@ sendTLSCodebigRequest()
            CURL_CMD="curl $TLS --connect-timeout $CURL_TLS_TIMEOUT  -w '%{http_code}\n' -o \"$FILENAME\" \"$CB_SIGNED_REQUEST\" -m 10"
         fi
         if [ "$BUILD_TYPE" != "prod" ]; then
-            echo CURL_CMD: $CURL_CMD
+            swupdateLog CURL_CMD: $CURL_CMD
         else
-            echo ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
+            swupdateLog ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
         fi
         result= eval $CURL_CMD > $HTTP_CODE
 
@@ -444,12 +451,12 @@ sendTLSCodebigRequest()
     35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
         tlsLog "CERTERR, ACDL, $TLSRet, $FQDN"
         t2ValNotify "certerr_split" "ACDL, $TLSRet, $FQDN"
-        echo "HTTPS $TLS failed to connect to Codebig $1 server with curl error code $TLSRet" >> $LOG_PATH/tlsError.log
+        swupdateLog "HTTPS $TLS failed to connect to Codebig $1 server with curl error code $TLSRet" >> $LOG_PATH/tlsError.log
 	redflagset=1
 	checkAndPopulateStateRedDetails "XCONF" $TLSRet
     ;;
     esac
-    echo "Curl return code : $TLSRet"
+    swupdateLog "Curl return code : $TLSRet"
 }
 
 sendTLSRequest()
@@ -458,12 +465,12 @@ sendTLSRequest()
     echo "000" > $HTTP_CODE     # provide a default value to avoid possibility of an old value remaining
 
     if [ "$FORCE_MTLS" == "true" ]; then
-        echo "MTLS prefered"
+        swupdateLog "MTLS prefered"
         mTlsXConfDownload="true"
     fi
     
     if [ "$1" == "XCONF" ]; then
-        echo "Attempting $TLS connection to XCONF server"
+        swupdateLog "Attempting $TLS connection to XCONF server"
 
         if [ "$mTLS_RPI" == "true" ] ; then
             CURL_CMD="curl -vv --cert-type pem --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem --key /tmp/xconf-file.tmp -w '%{http_code}\n' -d \"$JSONSTR\" -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout 10 -m 10"
@@ -471,9 +478,9 @@ sendTLSRequest()
                  CURL_CMD="$CURL_CMD --cert-status"
             fi
             if [ "$BUILD_TYPE" != "prod" ]; then
-                 echo CURL_CMD: `echo "$CURL_CMD" | sed 's/devicecert_1.* /devicecert_1.pk12<hidden key>/' | sed 's/staticXpkiCr.* /staticXpkiCrt.pk12<hidden key>/'`
+                 swupdateLog CURL_CMD: `echo "$CURL_CMD" | sed 's/devicecert_1.* /devicecert_1.pk12<hidden key>/' | sed 's/staticXpkiCr.* /staticXpkiCrt.pk12<hidden key>/'`
             else
-                 echo ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
+                 swupdateLog ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
             fi
             result= eval $CURL_CMD > $HTTP_CODE
             TLSRet=$?
@@ -483,7 +490,7 @@ sendTLSRequest()
                  CURL_CMD="$CURL_CMD --cert-status"
             fi
             if [ "$BUILD_TYPE" = "prod" ]; then
-                  echo ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
+                  swupdateLog ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
             fi
             exec_curl_mtls "$CURL_CMD" echo
         fi
@@ -496,12 +503,12 @@ sendTLSRequest()
     35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
         tlsLog "CERTERR, ACDL, $TLSRet, $FQDN"
         t2ValNotify "certerr_split" "ACDL, $TLSRet, $FQDN"
-        echo "HTTPS $TLS failed to connect to $1 server with curl error code $TLSRet" >> $LOG_PATH/tlsError.log
+        swupdateLog "HTTPS $TLS failed to connect to $1 server with curl error code $TLSRet" >> $LOG_PATH/tlsError.log
 	redflagset=1
 	checkAndPopulateStateRedDetails "XCONF" $TLSRet
     ;;
     esac
-    echo "Curl return code : $TLSRet"
+    swupdateLog "Curl return code : $TLSRet"
 }
 
 getRequestType()
@@ -517,9 +524,9 @@ getRequestType()
 }
 
 exitForXconf404response () {
-    echo "`Timestamp` Received HTTPS 404 Response from Xconf Server. Retry logic not needed"
+    swupdateLog "Received HTTPS 404 Response from Xconf Server. Retry logic not needed"
     updateDownloadUrl "404"
-    echo "`Timestamp` Exiting from Image Upgrade process..!"
+    swupdateLog "Exiting from Image Upgrade process..!"
     rm -f $FILENAME
     exit 0
 }
@@ -529,14 +536,14 @@ getPDRIVersion () {
         pdriVersion=`/usr/bin/mfr_util --PDRIVersion`
         echo "$pdriVersion" | grep -i 'failed' >  /dev/null
         if [ $? -eq 0 ] ; then
-            echo "`Timestamp` PDRI version Retrieving Failed ..."
+            swupdateLog "PDRI version Retrieving Failed ..."
         else
             #copy to global variable
             pdriFwVerInfo=$pdriVersion
-            echo "`Timestamp` PDRI Version = $pdriFwVerInfo"
+            swupdateLog "PDRI Version = $pdriFwVerInfo"
         fi
     else
-        echo "`Timestamp` mfr_utility Not found. No P-DRI Upgrade !!"
+        swupdateLog "mfr_utility Not found. No P-DRI Upgrade !!"
     fi
 }
 
@@ -545,12 +552,12 @@ createJsonString () {
     if [ "$PDRI_ENABLED" == "true" ] ; then
         getPDRIVersion
     else
-        echo "`Timestamp` P-DRI Upgrade Unsupported !!"
+        swupdateLog "P-DRI Upgrade Unsupported !!"
     fi
 
     remoteInfo=""
     if [ -f /etc/os-release ]; then
-        echo "Getting peripheral device firmware info"
+        swupdateLog "Getting peripheral device firmware info"
         remoteInfo=$(getRemoteInfo)
     fi        
     model=$(getModel)
@@ -590,12 +597,12 @@ sendXCONFTLSRequest () {
 
     ret=1
     http_code="000"
-    echo "`Timestamp` Trying to communicate with XCONF server"
+    swupdateLog "Trying to communicate with XCONF server"
     sendTLSRequest "XCONF"
     curl_result=$TLSRet
     http_code=$(awk -F\" '{print $1}' $HTTP_CODE)
     ret=$?
-    echo "`Timestamp` curl_ret = $curl_result, ret=$ret, http_code: $http_code for XCONF communication"
+    swupdateLog "curl_ret = $curl_result, ret=$ret, http_code: $http_code for XCONF communication"
     if [ $curl_result -eq 0 ] && [ "$http_code" = "404" ]; then
         exitForXconf404response
     fi    
@@ -615,20 +622,20 @@ sendXCONFCodebigRequest () {
     fi
 
     if [ "$request_type" != "0" ]; then
-        echo "`Timestamp` Trying to communicate with CodeBig server"
+        swupdateLog "Trying to communicate with CodeBig server"
         createJsonString
         if [ "$BUILD_TYPE" != "prod" ]; then
-            echo "`Timestamp` JSONSTR: $JSONSTR"
+            swupdateLog "JSONSTR: $JSONSTR"
         else
-            echo ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
+            swupdateLog ADDITIONAL_FW_VER_INFO: $pdriFwVerInfo$remoteInfo
         fi
         SIGN_CMD="GetServiceUrl $request_type \"$JSONSTR\""
         eval $SIGN_CMD > /tmp/.signedRequest
         if [ -s /tmp/.signedRequest ]
         then
-            echo "GetServiceUrl success"
+            swupdateLog "GetServiceUrl success"
         else
-            echo "GetServiceUrl failed"
+            swupdateLog "GetServiceUrl failed"
             exit 1
         fi
         CB_SIGNED_REQUEST=`cat /tmp/.signedRequest`
@@ -638,12 +645,12 @@ sendXCONFCodebigRequest () {
         curl_result=$TLSRet
         http_code=$(awk -F\" '{print $1}' $HTTP_CODE)
         ret=$?
-        echo "`Timestamp` curl_ret = $curl_result, ret=$ret, http_code: $http_code for XCONF communication from Open internet"
+        swupdateLog "curl_ret = $curl_result, ret=$ret, http_code: $http_code for XCONF communication from Open internet"
         if [ $curl_result -eq 0 ] && [ "$http_code" = "404" ] ; then
             exitForXconf404response
         fi
     else
-        echo "`Timestamp` sendXCONFCodebigRequest skipped: request_type=$request_type, domain_name=$domain_name"
+        swupdateLog "sendXCONFCodebigRequest skipped: request_type=$request_type, domain_name=$domain_name"
     fi
 
     return $curl_result
@@ -656,7 +663,7 @@ sendXCONFRequest()
     xconfcbretry=0
 
     if [ $UseCodebig -eq 1 ]; then
-        echo "`Timestamp` sendXCONFRequest Codebig is enabled UseCodebig=$UseCodebig"
+        swupdateLog "sendXCONFRequest Codebig is enabled UseCodebig=$UseCodebig"
         if [ "$DEVICE_TYPE" = "mediaclient" ]; then
             # Use Codebig connection connection on XI platforms
             IsCodeBigBlocked
@@ -664,11 +671,11 @@ sendXCONFRequest()
             if [ $skipcodebig -eq 0 ]; then
                 while [ $xconfcbretry -le $CB_RETRY_COUNT ]
                 do
-                    echo "`Timestamp` sendXCONFRequest Using Codebig Image upgrade connection"
+                    swupdateLog "sendXCONFRequest Using Codebig Image upgrade connection"
                     sendXCONFCodebigRequest
                     ret=$?
                     if [ "$http_code" = "200" ]; then
-                       echo "`Timestamp` sendXCONFRequest Codebig Image upgrade  Success: ret=$ret httpcode=$http_code"
+                       swupdateLog "sendXCONFRequest Codebig Image upgrade  Success: ret=$ret httpcode=$http_code"
                        IsDirectBlocked
                        skipDirect=$?
                        if [ $skipDirect -eq 0 ]; then
@@ -676,55 +683,55 @@ sendXCONFRequest()
                        fi
                        break
                     elif [ "$http_code" = "404" ]; then
-                        echo "`Timestamp` sendXCONFRequest Received 404 response for Codebig Image upgrade from xconf, Retry logic not needed"
+                        swupdateLog "sendXCONFRequest Received 404 response for Codebig Image upgrade from xconf, Retry logic not needed"
                         break
                     fi
-                    echo "`Timestamp` sendXCONFRequest Codebig Image upgrade  return: retry=$xconfcbretry ret=$ret httpcode=$http_code"
+                    swupdateLog "sendXCONFRequest Codebig Image upgrade  return: retry=$xconfcbretry ret=$ret httpcode=$http_code"
                     xconfcbretry=`expr $xconfcbretry + 1`
                     sleep $cbretryDelay
                 done  
             fi
 
             if [ "$http_code" = "000" ] ; then
-                echo "`Timestamp` sendXCONFRequest Codebig Image upgrade failed: httpcode=$http_code, Switching direct"
+                swupdateLog "sendXCONFRequest Codebig Image upgrade failed: httpcode=$http_code, Switching direct"
                 UseCodebig=0
                 sendXCONFTLSRequest 
                 ret=$?
                 if [ "$http_code" != "200" ] && [ "$http_code" != "404" ]; then
-                    echo "`Timestamp` sendXCONFRequest Direct image upgrade failover request failed return=$ret, http code=$http_code"
+                    swupdateLog "sendXCONFRequest Direct image upgrade failover request failed return=$ret, http code=$http_code"
                 else
-                    echo "`Timestamp` sendXCONFRequest Direct image upgrade failover request received return=$ret, http code=$http_code" 
+                    swupdateLog "sendXCONFRequest Direct image upgrade failover request received return=$ret, http code=$http_code" 
                 fi
                 IsCodeBigBlocked
                 skipDirect=$?
                 if [ $skipDirect -eq 0 ]; then
-                    echo "`Timestamp` sendXCONFRequest Codebig blocking is released" 
+                    swupdateLog "sendXCONFRequest Codebig blocking is released" 
                 fi
             elif [ "$http_code" != "200" ] && [ "$http_code" != "404" ]; then 
-                echo "`Timestamp` sendXCONFRequest Codebig Image upgrade failed with httpcode=$http_code"
+                swupdateLog "sendXCONFRequest Codebig Image upgrade failed with httpcode=$http_code"
             fi 
         else
-            echo "`Timestamp` sendXCONFRequest Codebig Image upgrade is not supported"
+            swupdateLog "sendXCONFRequest Codebig Image upgrade is not supported"
         fi
     else
-        echo "`Timestamp` sendXCONFRequest Codebig is disabled UseCodebig=$UseCodebig"
+        swupdateLog "sendXCONFRequest Codebig is disabled UseCodebig=$UseCodebig"
         # Use direct connection connection for 3 failures with appropriate backoff/timeout,.
         IsDirectBlocked
         skipdirect=$?
         if [ $skipdirect -eq 0 ]; then
             while [ $xconfretry -lt $RETRY_COUNT ]
             do 
-                echo "`Timestamp` sendXCONFRequest Using Direct Image upgrade connection"
+                swupdateLog "sendXCONFRequest Using Direct Image upgrade connection"
                 sendXCONFTLSRequest 
                 ret=$?
                 if [ "$http_code" = "200" ];then
-                    echo "`Timestamp` sendXCONFRequest Direct Image upgrade connection success: ret=$ret httpcode=$http_code"
+                    swupdateLog "sendXCONFRequest Direct Image upgrade connection success: ret=$ret httpcode=$http_code"
                     break
                 elif [ "$http_code" = "404" ]; then
-                    echo "`Timestamp` sendXCONFRequest Received 404 response Direct Image upgrade from xconf, Retry logic not needed"
+                    swupdateLog "sendXCONFRequest Received 404 response Direct Image upgrade from xconf, Retry logic not needed"
                     break
                 fi
-                echo "`Timestamp` sendXCONFRequest Direct Image upgrade  connection return: retry=$xconfretry ret=$ret httpcode=$http_code" 
+                swupdateLog "sendXCONFRequest Direct Image upgrade  connection return: retry=$xconfretry ret=$ret httpcode=$http_code" 
                 xconfretry=`expr $xconfretry + 1`
                 sleep $retryDelay
             done
@@ -732,47 +739,47 @@ sendXCONFRequest()
     
         if [ "$http_code" = "000" ]; then
             if [ "$DEVICE_TYPE" = "mediaclient" ]; then
-                echo "`Timestamp` sendXCONFRequest Direct Image upgrade Failed: httpcode=$http_code attempting codebig" 
+                swupdateLog "sendXCONFRequest Direct Image upgrade Failed: httpcode=$http_code attempting codebig" 
                 # Use Codebig connection connection on XI platforms
                 IsCodeBigBlocked
                 skipcodebig=$?
                 if [ $skipcodebig -eq 0 ]; then
                     while [ $xconfcbretry -le $CB_RETRY_COUNT ] 
                     do 
-                        echo "`Timestamp` sendXCONFRequest Using Codebig Image upgrade connection" 
+                        swupdateLog "sendXCONFRequest Using Codebig Image upgrade connection" 
                         sendXCONFCodebigRequest
                         ret=$?
                         if [ "$http_code" = "200" ]; then
-                            echo "`Timestamp` sendXCONFRequest Codebig Image upgrade Success: ret=$ret httpcode=$http_code"
+                            swupdateLog "sendXCONFRequest Codebig Image upgrade Success: ret=$ret httpcode=$http_code"
                             UseCodebig=1
                             if [ ! -f $DIRECT_BLOCK_FILENAME ]; then
                                 touch $DIRECT_BLOCK_FILENAME
-                                echo "`Timestamp` sendXCONFRequest Use CodeBig and Blocking Direct attempts for 24hrs"
+                                swupdateLog "sendXCONFRequest Use CodeBig and Blocking Direct attempts for 24hrs"
                             fi
                             break
                         elif [ "$http_code" = "404" ]; then
-                            echo "`Timestamp` sendXCONFRequest Received 404 response Codebig Image upgrade from xconf, Retry logic not needed"
+                            swupdateLog "sendXCONFRequest Received 404 response Codebig Image upgrade from xconf, Retry logic not needed"
                             break
                         fi
-                        echo "`Timestamp` sendXCONFRequest Codebig Image upgrade return: retry=$xconfcbretry ret=$ret httpcode=$http_code" 
+                        swupdateLog "sendXCONFRequest Codebig Image upgrade return: retry=$xconfcbretry ret=$ret httpcode=$http_code" 
                         xconfcbretry=`expr $xconfcbretry + 1`
                         sleep $cbretryDelay
                     done
 
                     if [ "$http_code" != "200" ] && [ "$http_code" != "404" ]; then
-                        echo "`Timestamp` sendXCONFRequest Codebig Image upgrade failed: ret=$ret httpcode=$http_code"
+                        swupdateLog "sendXCONFRequest Codebig Image upgrade failed: ret=$ret httpcode=$http_code"
                         UseCodebig=0
                         if [ ! -f $CB_BLOCK_FILENAME ]; then
                             touch $CB_BLOCK_FILENAME
-                            echo "`Timestamp` sendXCONFRequest Switch Direct and Blocking Codebig for 30mins"
+                            swupdateLog "sendXCONFRequest Switch Direct and Blocking Codebig for 30mins"
                         fi
                     fi
                 fi
             else
-                echo "`Timestamp` sendXCONFRequest Codebig Image upgrade is not supported"
+                swupdateLog "sendXCONFRequest Codebig Image upgrade is not supported"
             fi
         elif [ "$http_code" != "200" ] && [ "$http_code" != "404" ]; then
-            echo "`Timestamp` sendXCONFRequest Direct Image upgrade Failed: ret=$ret httpcode=$http_code"
+            swupdateLog "sendXCONFRequest Direct Image upgrade Failed: ret=$ret httpcode=$http_code"
         fi 
     fi
     curl_result=$TLSRet
@@ -786,7 +793,7 @@ sendJsonRequestToCloud()
     FILENAME=$1
     JSONSTR=""
     createJsonString
-    echo "`Timestamp` JSONSTR: $JSONSTR"
+    swupdateLog "JSONSTR: $JSONSTR"
     runtime=`date -u +%F' '%T`    
 
     ## CloudURL to be formed as follows:
@@ -797,7 +804,7 @@ sendJsonRequestToCloud()
     if [ "$DisableForcedHttps" != "true" ] ; then
         CLOUD_URL=`echo $CLOUD_URL | sed "s/http:/https:/g"`
     else
-        echo "`Timestamp` Ignore forcing to https URL"
+        swupdateLog "Ignore forcing to https URL"
     fi
     if [ -f $PERSISTENT_PATH/swupdate.conf ] && [ $BUILD_TYPE != "prod" ] ; then
         CURL_OPTION="-gw"
@@ -808,7 +815,7 @@ sendJsonRequestToCloud()
 
     if [ $ret -ne 0 ] || [ "$http_code" != "200" ] ; then
 	resp=1
-        echo "`Timestamp` HTTPS request failed"
+        swupdateLog "HTTPS request failed"
     fi
 
     updateDownloadUrl "$FILENAME"
@@ -819,9 +826,9 @@ sendJsonRequestToCloud()
 ### main app
 
 # current FW version from version
-echo "`Timestamp` version = $(getFWVersion)"
-echo "`Timestamp` buildtype = $(getBuildType)"
-echo "`Timestamp` partnerId = $(getPartnerId)"
+swupdateLog "version = $(getFWVersion)"
+swupdateLog "buildtype = $(getBuildType)"
+swupdateLog "partnerId = $(getPartnerId)"
 
 #get timezone value
 WAREHOUSE_ENV="$RAMDISK_PATH/warehouse_mode_active"
@@ -834,14 +841,14 @@ fi
 if [ "$(getModel)" != "RPI" ]; then
   while [ ! -f /tmp/stt_received ]
   do
-      echo "Waiting for STT"
+      swupdateLog "Waiting for STT"
       sleep 2
   done
-  echo "`Timestamp` Received STT flag"
+  swupdateLog "Received STT flag"
 fi
 
 UseCodebig=0
-echo "`Timestamp` Check Codebig flag..."
+swupdateLog "Check Codebig flag..."
 IsDirectBlocked
 UseCodebig=$?
 
@@ -858,16 +865,15 @@ do
     cdlRet=$?
     
     if [ $cdlRet != 0 ]; then
-        echo "`Timestamp` sendJsonRequestToCloud failed with httpcode: $http_code Ret: $cdlRet"
+        swupdateLog "sendJsonRequestToCloud failed with httpcode: $http_code Ret: $cdlRet"
         sleep 5
         if [ "$http_code" == "404" ];then
-            echo "`Timestamp` Giving up all retries as received $http_code response..."
+            swupdateLog "Giving up all retries as received $http_code response..."
             exit 1
         fi
     else
-        echo "`Timestamp` sendJsonRequestToCloud succeeded with httpcode: $http_code Ret: $cdlRet"
+        swupdateLog "sendJsonRequestToCloud succeeded with httpcode: $http_code Ret: $cdlRet"
     fi
 
     retryCount=$((retryCount + 1))
 done
-
