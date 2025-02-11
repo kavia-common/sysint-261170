@@ -392,6 +392,11 @@ getFWVersion()
    fi
 }
 
+getIUICurrentVersion(){
+    iuiVersion=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM.IUI.Version 2>&1)
+    echo "$iuiVersion"
+}
+
 clearTelemetryConfig()
 {
     if [ -f $MAP_PATTERN_CONF_FILE ]; then
@@ -597,6 +602,7 @@ if [ -f $SORTED_PATTERN_CONF_FILE ]; then
        experience=$(getExperience)
        firmwareVersion=$(getFWVersion)
        cur_time=`date "+%Y-%m-%d %H:%M:%S"`
+       iuiVersion=$(getIUICurrentVersion)
 
        getOptOutStatus
        opt_out=$?
@@ -673,10 +679,10 @@ if [ -f $SORTED_PATTERN_CONF_FILE ]; then
 
  
         if $singleEntry ; then
-            outputJson="$outputJson{\"Profile\":\"RDKV\"},{\"mac\":\"$estbMac\"},{\"StbIp\":\"$estbIp\"},{\"receiverId\":\"$receiverId\"},{\"PartnerId\":\"$partnerId\"},{\"AccountId\":\"$accountId\"},{\"Experience\":\"$experience\"},{\"Version\":\"$firmwareVersion\"},{\"Time\":\"$cur_time\"}"
+            outputJson="$outputJson{\"Profile\":\"RDKV\"},{\"mac\":\"$estbMac\"},{\"StbIp\":\"$estbIp\"},{\"receiverId\":\"$receiverId\"},{\"PartnerId\":\"$partnerId\"},{\"AccountId\":\"$accountId\"},{\"Experience\":\"$experience\"},{\"Version\":\"$firmwareVersion\"},{\"immui_ver_split\":\"$iuiVersion\"},{\"Time\":\"$cur_time\"}"
             singleEntry=false
         else
-            outputJson="$outputJson,{\"Profile\":\"RDKV\"},{\"mac\":\"$estbMac\"},{\"StbIp\":\"$estbIp\"},{\"receiverId\":\"$receiverId\"},{\"PartnerId\":\"$partnerId\"},{\"AccountId\":\"$accountId\"},{\"Experience\":\"$experience\"},{\"Version\":\"$firmwareVersion\"},{\"Time\":\"$cur_time\"}"
+            outputJson="$outputJson,{\"Profile\":\"RDKV\"},{\"mac\":\"$estbMac\"},{\"StbIp\":\"$estbIp\"},{\"receiverId\":\"$receiverId\"},{\"PartnerId\":\"$partnerId\"},{\"AccountId\":\"$accountId\"},{\"Experience\":\"$experience\"},{\"Version\":\"$firmwareVersion\"},{\"immui_ver_split\":\"$iuiVersion\"},{\"Time\":\"$cur_time\"}"
         fi
 
         if [ -f $TELEMETRY_PREVIOUS_LOG ]; then
