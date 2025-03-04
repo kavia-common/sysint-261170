@@ -120,6 +120,7 @@ if [ -d /tmp/mnt/diska3/persistent ]; then
 fi
 if [ -f /tmp/mnt/diska3/OCAP_LSV ];then rm -rf /tmp/mnt/diska3/OCAP_LSV;fi
 rm -rf /opt/secure/persistent/rdkservicestore
+rm -rf /opt/secure/persistent/rdkservicestore-journal
 rm -rf /opt/secure/persistent/System
 
 # whitebox data cleanup
