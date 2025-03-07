@@ -208,43 +208,32 @@ getBuildType()
 
 getModelNum()
 {
-      if [ "$TURNKEY_ENABLED" == "true" ]; then
-         if [ -s /tmp/.device_model_number ]; then
-            MFR_MODEL=$(cat /tmp/.device_model_number)
-            echo $MFR_MODEL
-         else
-            output=$(mfr_util --Modelname 2>&1)
-            if [ -n "$output" ] && ! echo "$output" | grep -iq "failed"; then
-                echo "$output" > /tmp/.device_model_number
-                MFR_MODEL=$output
-                echo $MFR_MODEL
-            else
-                echo "UNKNOWN"
-            fi
-         fi
-      else
-	 echo $MODEL_NUM
-      fi
+    if [ "$TURNKEY_ENABLED" == "true" ]; then
+        output=$(mfr_util --Modelname 2>&1)
+        if [ -n "$output" ] && ! echo "$output" | grep -iq "failed"; then
+            modelNum=$output
+            echo "$modelNum" > /tmp/.model_number
+        else
+            modelNum=$MODEL_NUM
+            echo $modelNum > /tmp/.model_number
+        fi
+    else
+        modelNum=$MODEL_NUM
+        echo $modelNum > /tmp/.model_number
+    fi
 }
 
 getManufacturer(){
-     if [ "$TURNKEY_ENABLED" == "true" ]; then
-        if [ -s /tmp/.manufacturer ]; then
-           MFR_NAME=$(cat /tmp/.manufacturer)
-           echo $MFR_NAME
+    if [ "$TURNKEY_ENABLED" == "true" ]; then
+        output=$(mfr_util --Manufacturer 2>&1)
+        if [ -n "$output" ] && ! echo "$output" | grep -iq "failed"; then
+            echo "$output" > /tmp/.manufacturer
         else
-           output=$(mfr_util --Manufacturer 2>&1)
-           if [ -n "$output" ] && ! echo "$output" | grep -iq "failed"; then
-               echo "$output" > /tmp/.manufacturer
-               MFR_NAME=$output
-               echo $MFR_NAME
-	   else
-               echo "UNKNOWN"
-           fi
+            echo "UNKNOWN"
         fi
-     else
-        echo ""
-     fi
+    else
+        echo "" > /tmp/.manufacturer
+    fi
 }
 
 getBrandName(){
@@ -464,8 +453,7 @@ executeServiceRequest()
 		echo "$model" > /tmp/.model
                 ;;
       "model_number")
-		modelNum=`getModelNum`
-		echo "$modelNum" > /tmp/.model_number
+		getModelNum
                 ;;
       "manufacturer")
 		getManufacturer
