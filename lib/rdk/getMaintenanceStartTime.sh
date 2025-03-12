@@ -48,6 +48,10 @@ notify_MaintenanceMGR()
 
 calculate_start_time()
 {
+    # Remove leading zeros from start_hr and start_min to avoid bash expression errors
+    start_hr=$(echo $start_hr | awk '{print $1 + 0}')
+    start_min=$(echo $start_min | awk '{print $1 + 0}')
+
     # Convert cron time to seconds
     cron_time_in_sec=$((start_hr*60*60 + start_min*60))
 
