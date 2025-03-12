@@ -151,6 +151,8 @@ recorderLog="/opt/rec_debug.log"
 psLogsBackup="ps_out.txt*"
 netsrvLog="netsrvmgr.log"
 netsrvLogsBackup="netsrvmgr.log.*"
+nfrLog="nfrtool.log"
+nfrLogsBackup="nfrtool.log.*"
 fogLog="fog.log"
 fogLogsBackup="fog.log.*"
 hddStatusLog="diskinfo.log"
@@ -717,6 +719,7 @@ backupAppBackupLogFiles()
         moveFiles $opern $source $dcmLogsBackup $destn
         moveFiles $opern $source $dnsmasqLogsBackup $destn
         moveFiles $opern $source $netsrvLogsBackup $destn
+        moveFiles $opern $source $nfrLogsBackup $destn
         moveFiles $opern $source $diskCleanupLogsBackup $destn
         moveFiles $opern $source $applicationsLogsBackup $destn
         moveFiles $opern $source $rfcLogsBackup $destn
@@ -796,6 +799,7 @@ backupAppBackupLogFiles()
      	moveFiles $opern $source $psLogsBackup $destn
      	moveFiles $opern $source $topLogsBackup $destn
      	moveFiles $opern $source $netsrvLogsBackup $destn
+     	moveFiles $opern $source $nfrLogsBackup $destn
      	moveFiles $opern $source $diskCleanupLogsBackup $destn
         moveFiles $opern $source $fogLogsBackup $destn 
      	moveFiles $opern $source $hddStatusLogsBackup $destn
@@ -1132,6 +1136,7 @@ backupSystemLogFiles()
      fi
 
      if [ -f $source/$netsrvLog ] ; then $operation $source/$netsrvLog $destn; fi
+     if [ -f $source/$nfrLog ] ; then $operation $source/$nfrLog $destn; fi
   
 	  
     if [ "$DEVICE_TYPE" ==  "XHC1" ];then

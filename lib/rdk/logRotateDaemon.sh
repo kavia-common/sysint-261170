@@ -285,6 +285,7 @@ if [ "$DEVICE_TYPE" ==  "XHC1" ];then
         logRotateFramework $metricsLog $logRotateGenericCount $metricsLogRotateSize
         logRotateFramework $wifiLog $logRotateGenericCount $wifiLogRotateSize
         logRotateFramework $netsrvLog $logRotateGenericCount $netsrvmgrLogRotateSize
+        logRotateFramework $nfrLog $logRotateGenericCount $nfrtoolLogRotateSize
         logRotateFramework $dropbearLog $logRotateGenericCount $logRotateGenericSize
         logRotateFramework $rebootReasonLog $logRotateGenericCount $logRotateGenericSize
         logRotateFramework $dcmLog $dcmLogRotateCount $dcmLogRotateSize
@@ -354,6 +355,7 @@ else
 	logRotateFramework $diskStatusLog $diskStatusLogRotateCount $diskStatusLogRotateSize
 	logRotateFramework $systemLog $systemLogRotateCount $systemLogRotateSize
 	logRotateFramework $netsrvLog $logRotateGenericCount $logRotateGenericSize
+	logRotateFramework $nfrLog $logRotateGenericCount $logRotateGenericSize
 	logRotateFramework $samhainLog $logRotateGenericCount $logRotateGenericSize
         logRotateFramework $fogLog $logRotateGenericCount $logRotateGenericSize
 	logRotateFramework $hddStatusLog $logRotateGenericCount $logRotateGenericSize
