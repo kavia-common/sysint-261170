@@ -74,7 +74,11 @@ if [ -f /etc/systemd/timesyncd.conf ];then
            # Update the timesyncd configuration with URL
            cp /etc/systemd/timesyncd.conf /tmp/timesyncd.conf
            sed -i "s/^NTP=$defaultHostName/NTP=$hostName $hostName2 $hostName3 $hostName4 $hostName5 $defaultHostName2/" /tmp/timesyncd.conf
-           echo "ConnectionRetrySec=5" >> /tmp/timesyncd.conf
+           systemd_ver=`systemctl --version | grep systemd | awk '{print $2}'`
+           if [ "$systemd_ver" -ge 248 ]; then
+               # For systemd version >= 248, add the ConnectionRetrySec parameter
+               echo "ConnectionRetrySec=5" >> /tmp/timesyncd.conf
+           fi
            cat /tmp/timesyncd.conf > /etc/systemd/timesyncd.conf
            rm -rf /tmp/timesyncd.conf
            # Restart the service to reflect the new conf
