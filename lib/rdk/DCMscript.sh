@@ -136,12 +136,6 @@ t2Log() {
     echo "$0 : $timestamp $*" >> $T2_0_LOGFILE
 }
 
-systemHealthLog=`sh /lib/rdk/cronjobs_update.sh "check-entry" "vm_cpu_temp-check.sh"`
-if [ "$systemHealthLog" != "0" ]; then
-    sh /lib/rdk/cronjobs_update.sh "remove" "vm_cpu_temp-check.sh"
-fi
-
-sh /lib/rdk/cronjobs_update.sh "update" "vm_cpu_temp-check.sh" "$SYSTEM_METRIC_CRON_INTERVAL nice -n 10 sh $RDK_PATH/vm_cpu_temp-check.sh"
 
 # Check for RFC Telemetry.Enable settings
 # Internal syscfg database used by RFC parameter -  Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.Telemetry.Enable
