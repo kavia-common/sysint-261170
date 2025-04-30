@@ -392,8 +392,7 @@ checkDnsFile()
               if [ -f "$UDHCPC_PID_FILE" ]; then
                   UDHCPC_PID="$(cat "$UDHCPC_PID_FILE")"
                   if [ "x$UDHCPC_PID" != "x" ]; then
-                      /bin/kill -9 "$UDHCPC_PID"
-                      /sbin/udhcpc -b -o -i "$interface" -p /tmp/udhcpc."$interface".pid
+                      /bin/kill -SIGUSR1 "$UDHCPC_PID"
                   fi
               fi
           done
