@@ -63,7 +63,6 @@ CURL_TLS_TIMEOUT=30
 CURRENT_PERIPHERAL_VERSION="/tmp/current_peripheral_versions.txt"
 DOWNLOADED_PERIPHERAL_VERSION="/tmp/downloaded_peripheral_versions.txt"
 CURL_INFO="/tmp/peripheral_curl_info"
-mTlsXConfDownload="false"
 HTTP_CODE="/tmp/peripheral_http_code"
 rm -rf $HTTP_CODE
 
@@ -92,6 +91,7 @@ tlsLog()
 #Cert ops STB Red State recovery RDK-30717
 stateRedFlag="/tmp/stateRedEnabled"
 stateRedSprtFile="/lib/rdk/stateRedRecovery.sh"
+
 
 #isStateRedSupported; check if state red supported
 isStateRedSupported()
@@ -299,13 +299,6 @@ sendTLSRequestForImageDownload()
     EnableOCSP="/tmp/.EnableOCSPCA"
 
     # MTLS flag to use secure endpoints
-    if [ "$DEVICE_TYPE" = "hybrid" ] || [ "$DEVICE_TYPE" = "mediaclient" ]; then
-        mTlsXConfDownload=$(tr181Set Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.MTLS.mTlsXConfDownload.Enable 2>&1 > /dev/null)
-        if [ "$FORCE_MTLS" == "true" ]; then
-            swupdateLog "MTLS method enabled"
-            mTlsXConfDownload="true"
-        fi
-    fi
     isInStateRed
     stateRed=$?
     if [ "0x$stateRed" == "0x1" ]; then
@@ -337,7 +330,7 @@ sendTLSRequestForImageDownload()
         FQDN=`echo "$cbSignedURL" | awk -F/ '{print $3}'`
     else
         #RDK-32180: Use mTLS for Xconf/SSR Interaction for BLE Remote Control Firmware Upgrade
-        if [ "$mTlsXConfDownload" == "true" ] && [ "$direct_CDN" != "true" ]; then
+        if [ "$direct_CDN" != "true" ]; then
             swupdateLog "Peripheral Upgrade requires Mutual Authentication"
             swupdateLog "Peripheral Upgrade MTLS creds fetched"
             cmd="$TLS --connect-timeout $CURL_TLS_TIMEOUT -w '%{http_code} %{remote_ip} %{remote_port}\n' -fgLo $DIFW_PATH/$firmware_version.tgz \"$URL\""
@@ -353,7 +346,7 @@ sendTLSRequestForImageDownload()
             cmd="$cmd  --cert-status"
         fi    
     fi
-    if [ "$mTlsXConfDownload" == "true" ] && [ "$direct_CDN" != "true" ] && [ "$UseCodebig" -ne 1 ]; then
+    if [ "$direct_CDN" != "true" ] && [ "$UseCodebig" -ne 1 ]; then
          TLSRet=` exec_curl_mtls "$cmd" "swupdateLog"`
          cat $HTTP_CODE > $CURL_INFO
     else

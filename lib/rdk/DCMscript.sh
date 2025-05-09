@@ -168,24 +168,6 @@ URL=$2
 tftp_server=$3
 checkon_reboot=$5
 
-#Flag to use Secure endpoints
-useXpkiMtlsLogupload=false
-checkXpkiMtlsBasedLogUpload()
-{
-    if [ "$DEVICE_TYPE" = "broadband" ]; then
-        dycredpath="/nvram/lxy"
-    else
-        dycredpath="/opt/lxy"
-    fi
-
-    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ] && [ "$MODEL_NUM" != "SX022AN" ]; then
-        useXpkiMtlsLogupload="true"
-    else
-        useXpkiMtlsLogupload="false"
-    fi
-    dcmLog "xpki based mtls support = $useXpkiMtlsLogupload"
-}
-checkXpkiMtlsBasedLogUpload
 
 if [ "$BUILD_TYPE" != "prod" ] && [ -f /opt/dcm.properties ]; then
     dcmLog "opt override is present. Ignore settings from Bootstrap config"
@@ -421,13 +403,10 @@ sendTLSDCMRequest()
 {
     TLSRet=1
     dcmLog "Attempting $TLS connection to DCM server"
-    dcmLog "MTLS preferred for DCM Request"
-
-        if [ "$useXpkiMtlsLogupload" == "true" ]; then
-            msg_tls_source="mTLS certificate from xPKI"
-            dcmLog "Connect with $msg_tls_source"
-            CURL_CMD="-w '%{http_code} %{remote_ip} %{remote_port}\n' --connect-timeout $CURL_TLS_TIMEOUT -m $timeout -o  \"$FILENAME\" '$HTTPS_URL$JSONSTR'"  
-        fi
+    dcmLog "MTLS defaulted for DCM Request"
+    msg_tls_source="mTLS certificate from xPKI"
+    dcmLog "Connect with $msg_tls_source"
+    CURL_CMD="-w '%{http_code} %{remote_ip} %{remote_port}\n' --connect-timeout $CURL_TLS_TIMEOUT -m $timeout -o  \"$FILENAME\" '$HTTPS_URL$JSONSTR'"  
     
     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
         CURL_CMD="$CURL_CMD --cert-status"

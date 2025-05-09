@@ -196,24 +196,6 @@ URL=$2
 tftp_server=$3
 checkon_reboot=$5
 
-#Flag to use Secure endpoints
-useXpkiMtlsLogupload=false
-checkXpkiMtlsBasedLogUpload()
-{
-    if [ "$DEVICE_TYPE" = "broadband" ]; then
-         dycredpath="/nvram/lxy"
-    else
-        dycredpath="/opt/lxy"
-    fi
-
-    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
-        useXpkiMtlsLogupload="true"
-    else
-        useXpkiMtlsLogupload="false"
-    fi
-    dcmLog "xpki based mtls support = $useXpkiMtlsLogupload"
-}
-checkXpkiMtlsBasedLogUpload
 
 LOG_CONFIG_URL=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.XconfUrl 2>&1 > /dev/null)
 
@@ -448,13 +430,11 @@ sendTLSDCMRequest()
 {
     TLSRet=1
     dcmLog "Attempting $TLS connection to DCM server"
-    dcmLog "MTLS preferred for DCM Request"
-
-        if [ "$useXpkiMtlsLogupload" == "true" ]; then
-            msg_tls_source="mTLS certificate from xPKI"
-            dcmLog "Connect with $msg_tls_source"
-            CURL_CMD="-w '%{http_code} %{remote_ip} %{remote_port}\n' --connect-timeout $CURL_TLS_TIMEOUT -m $timeout -o  \"$FILENAME\" '$HTTPS_URL$JSONSTR'" 
-        fi
+    dcmLog "MTLS defaulted for DCM Request"
+    msg_tls_source="mTLS certificate from xPKI"
+    dcmLog "Connect with $msg_tls_source"
+    CURL_CMD="-w '%{http_code} %{remote_ip} %{remote_port}\n' --connect-timeout $CURL_TLS_TIMEOUT -m $timeout -o  \"$FILENAME\" '$HTTPS_URL$JSONSTR'" 
+    
     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
         CURL_CMD="$CURL_CMD --cert-status"
     fi
@@ -720,17 +700,11 @@ scheduleSupplementaryServices() {
         dcmLog "upload_httplink is $upload_httplink"
     fi
 
-    if [ "$FORCE_MTLS" == "true" ]; then
-        dcmLog "MTLS preferred"
-        mTlsLogUpload="true"
-    fi
-    dcmLog "RFC_mTlsLogUpload:$mTlsLogUpload"
+    dcmLog "MTLS defaulted"
 
-    if [ "$mTlsLogUpload" == "true" ] || [ $useXpkiMtlsLogupload == "true" ]; then
-        #sky endpoint dont use the /secure extension;
-        if [ "$FORCE_MTLS" != "true"  ] && [ -n "$httplink" ]; then
-            upload_httplink=`echo $httplink | sed "s|/cgi-bin|/secure&|g"`
-        fi
+    #sky endpoint dont use the /secure extension;
+    if [ "$FORCE_MTLS" != "true"  ] && [ -n "$httplink" ]; then
+        upload_httplink=`echo $httplink | sed "s|/cgi-bin|/secure&|g"`
     fi
     dcmLog "upload_httplink is $upload_httplink"
     #--------------------------------- END : Derive URL For Upload Logs Based On Different RFC's And Value from Config  --------------------------------------------------

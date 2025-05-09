@@ -140,7 +140,7 @@ fi
 
 XCONF_URL=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Sysint.XconfUrl 2>&1)
 if [ -z "$XCONF_URL" ]; then
-    XCONF_URL="xconf.xcal.tv"
+    XCONF_URL="secure.xconfds.coast.xcal.tv"
 fi
 
 #isStateRedSupported; check if state red supported
@@ -159,17 +159,6 @@ if [ "$WHOAMI_SUPPORT" == "true" ]; then
     osClass=$(tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.OsClass 2>&1)
 fi
 
-if [ "$DEVICE_TYPE" = "broadband" ]; then
-    dycredpath="/nvram/lxy"
-else
-    dycredpath="/opt/lxy"
-fi
-
-if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
-    useXpkiMtlsLogupload="true"
-else
-    useXpkiMtlsLogupload="false"
-fi
 
 if [ -z $LOG_PATH ]; then
     LOG_PATH="/opt/logs/"
@@ -188,8 +177,6 @@ fi
 # Autoupdate exclusion based on Xconf
 Fwupdate_auto_exclude=`tr181 -D Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.FWUpdate.AutoExcluded.Enable 2>&1 > /dev/null`
 
-# MTLS flag to use secure endpoints
-mTlsXConfDownload=$(tr181Set Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.MTLS.mTlsXConfDownload.Enable 2>&1 > /dev/null)
 
 if [ "$Fwupdate_auto_exclude" == "true" ] && [ $BUILD_TYPE != "prod" ] && [ ! $urlString ] ; then
     swupdateLog "Device excluded from firmware update. Exiting !!"
@@ -463,11 +450,7 @@ sendTLSRequest()
 {
     TLSRet=1
     echo "000" > $HTTP_CODE     # provide a default value to avoid possibility of an old value remaining
-
-    if [ "$FORCE_MTLS" == "true" ]; then
-        swupdateLog "MTLS prefered"
-        mTlsXConfDownload="true"
-    fi
+    swupdateLog "MTLS prefered"
     
     if [ "$1" == "XCONF" ]; then
         swupdateLog "Attempting $TLS connection to XCONF server"

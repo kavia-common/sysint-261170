@@ -70,7 +70,6 @@ TLS=""
 CLOUD_URL=""
 CURL_TLS_TIMEOUT=30
 CURL_TIMEOUT=10
-useXpkiMtlsLogupload=false
 encryptionEnable=false
 CB_NUM_UPLOAD_ATTEMPTS=1
 DIRECT_BLOCK_FILENAME="/tmp/.lastdirectfail_upl"
@@ -102,6 +101,7 @@ uploadLog() {
 tlsLog() {
     echo "`/bin/timestamp` : $0: $*" >> $TLS_LOG_FILE
 }
+
 
 # we limit the attempt to 1 when called as a part of logupload before deepsleep
 if [ "$TriggerType" != "1" ]; then
@@ -196,22 +196,6 @@ getOptOutStatus()
     return $optoutStatus
 }
 
-#MTLS Upload Check
-checkXpkiMtlsBasedLogUpload()
-{
-    if [ "$DEVICE_TYPE" = "broadband" ]; then
-        dycredpath="/nvram/lxy"
-    else
-        dycredpath="/opt/lxy"
-    fi
-
-    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
-        useXpkiMtlsLogupload="true"
-    else
-        useXpkiMtlsLogupload="false"
-    fi
-    uploadLog "xpki based mtls support = $useXpkiMtlsLogupload"
-}
 
 
 #Direct and Codebig Communication Functions
@@ -458,23 +442,15 @@ sendTLSSSRRequest()
     if [ "$S3_MD5SUM" != "" ]; then
         URLENCODE_STRING="--data-urlencode \"md5=$S3_MD5SUM\""
     fi
-
-    uploadLog "Attempting $TLS connection to SSR server"
-    checkXpkiMtlsBasedLogUpload
-
-    uploadLog "Log Upload requires Mutual Authentication"
-    if [ "$useXpkiMtlsLogupload" == "true" ]; then
-          msg_tls_source="mTLS certificate from xPKI"
-          uploadLog "Connect with $msg_tls_source"
-          CURL_CMD="-w '%{http_code} %{remote_ip} %{remote_port}\n' -d \"filename=$1\" $URLENCODE_STRING -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout $CURL_TLS_TIMEOUT -m 10"
-    fi
+    uploadLog "MTLS defaulted"
+    msg_tls_source="mTLS certificate from xPKI"
+    uploadLog "Connect with $msg_tls_source"
+    CURL_CMD="-w '%{http_code} %{remote_ip} %{remote_port}\n' -d \"filename=$1\" $URLENCODE_STRING -o \"$FILENAME\" \"$CLOUD_URL\" --connect-timeout $CURL_TLS_TIMEOUT -m 10"
     if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
         CURL_CMD="$CURL_CMD --cert-status"
     fi
-    if [ "$useXpkiMtlsLogupload" == "true" ]; then
-          TLSRet=` exec_curl_mtls "$CURL_CMD" "uploadLog"`
-          cat $HTTP_CODE > $CURL_INFO
-    fi
+    TLSRet=` exec_curl_mtls "$CURL_CMD" "uploadLog"`
+    cat $HTTP_CODE > $CURL_INFO
     FQDN=`echo "$CLOUD_URL" |awk -F/ '{print $3}'`
     http_code=$(awk '{print $1}' $CURL_INFO)
     server_ip=$(awk '{print $2}' $CURL_INFO)

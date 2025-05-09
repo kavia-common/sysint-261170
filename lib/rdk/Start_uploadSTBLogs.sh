@@ -60,7 +60,6 @@ logUploadLog()
 #---------------------------------------------------------------------------------------------
 # Variables
 #---------------------------------------------------------------------------------------------
-useXpkiMtlsLogupload=false
 
 reboot_flag=0  # same as dcm log service
 tftp_server=$LOG_SERVER # from dcm.properties
@@ -68,22 +67,6 @@ tftp_server=$LOG_SERVER # from dcm.properties
 #---------------------------------------------------------------------------------------------
 # Functions
 #---------------------------------------------------------------------------------------------
-checkXpkiMtlsBasedLogUpload()
-{
-    if [ "$DEVICE_TYPE" = "broadband" ]; then
-        dycredpath="/nvram/lxy"
-    else
-        dycredpath="/opt/lxy"
-    fi
-
-    if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
-        useXpkiMtlsLogupload="true"
-    else
-        useXpkiMtlsLogupload="false"
-    fi
-    logUploadLog "xpki based mtls support = $useXpkiMtlsLogupload"
-}
-
 eventSender() {
     if [ -f $IARM_EVENT_BINARY_LOCATION/IARM_event_sender ]; then
         $IARM_EVENT_BINARY_LOCATION/IARM_event_sender $1 $2
@@ -114,8 +97,7 @@ MAINT_LOGUPLOAD_INPROGRESS=16
          upload_httplink=$httplink
          logUploadLog "upload_httplink is $upload_httplink"
      fi
-     logUploadLog "MTLS preferred"
-     checkXpkiMtlsBasedLogUpload
+     logUploadLog "MTLS defaulted"
      if [ "$BUILD_TYPE" != "prod" ] && [ -f /opt/dcm.properties ]; then
         logUploadLog "opt override is present. Ignore settings from Bootstrap config"
      else

@@ -163,17 +163,6 @@ STATUS_FILE="/opt/fwdnldstatus.txt"
 
 CURL_HEADERS=""
 
-if [ "$DEVICE_TYPE" = "broadband" ]; then
-    dycredpath="/nvram/lxy"
-else
-    dycredpath="/opt/lxy"
-fi
-
-if [ -d $dycredpath ] && [ -f /usr/bin/rdkssacli ] && [ -f /opt/certs/devicecert_1.pk12 -o -f /etc/ssl/certs/staticXpkiCrt.pk12 ]; then
-    useXpkiMtlsLogupload="true"
-else
-    useXpkiMtlsLogupload="false"
-fi
 
 if [ "$DEVICE_NAME" = "LLAMA" ] || [ "$DEVICE_NAME" = "XiOne" ]; then
     ##File to save pid
@@ -276,13 +265,12 @@ AF_INET6="IPV6"
 # Autoupdate exclusion based on Xconf
 Fwupdate_auto_exclude=`tr181 -D Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.FWUpdate.AutoExcluded.Enable 2>&1 > /dev/null`
 
-# MTLS flag to use secure endpoints
-mTlsXConfDownload=$(tr181Set Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.MTLS.mTlsXConfDownload.Enable 2>&1 > /dev/null)
+
 isMmgbleNotifyEnabled=$(tr181Set Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.ManageableNotification.Enable 2>&1 > /dev/null)
 
 XCONF_URL=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Sysint.XconfUrl 2>&1)
 if [ -z "$XCONF_URL" ]; then
-    XCONF_URL="xconf.xcal.tv"
+    XCONF_URL="secure.xconfds.coast.xcal.tv"
 fi
 
 CIXCONF_URL=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Sysint.CIXconfUrl 2>&1)
@@ -384,6 +372,7 @@ maxtime=7200
 retryTime=10
 #If there is a total loss of connection, and no new data is received, device should try up to 2 more times
 PARTIAL_RETRY_COUNT=2
+
 
 if [ "$DEVICE_TYPE" != "mediaclient" ]; then
     setSNMPEnv
@@ -890,10 +879,7 @@ sendTLSRequest()
     TLSRet=1
     echo "000" > $CURL_INFO     # provide a default value to avoid possibility of an old value remaining
 
-    if [ "$FORCE_MTLS" == "true" ]; then
-        swupdateLog "MTLS prefered"
-        mTlsXConfDownload="true"
-    fi
+    swupdateLog "MTLS prefered"
     CURL_HEADERS="$DIFW_PATH/$UPGRADE_FILE.header"
     CURL_HEADERS_OPTION="-D $CURL_HEADERS"
     isInStateRed
