@@ -28,6 +28,7 @@ udhcpc_resolvfile=/tmp/resolv.dnsmasq.udhcpc
 upnp_resolvFile=/tmp/resolv.dnsmasq.upnp
 composite_resolvFile=/tmp/bck_resolv.dnsmasq
 dup_resolvFile=/tmp/backup.resolv.dnsmasq
+DNS_READY_FLAG="/tmp/.dns_ready_once"
 
 #Waiting for the lock to release
 while [ -f /var/lock/dnsmerge.lock ];
@@ -130,6 +131,8 @@ else
     if [ -s $composite_resolvFile ];then
         cat $composite_resolvFile > $resolvFile
         echo "DNS Servers Updated"
+        echo "Using DNS Servers:"
+        cat /etc/resolv.dnsmasq
         ipv4=0
         ipv6=0
         DNS_ADDR=""
@@ -146,6 +149,7 @@ else
             fi
         done<$resolvFile
 
+   
         # DNSMasq Strict Order RFC Value
         isDNSMasqStrictOrderEnable=$(/usr/bin/tr181Set -d Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.DNSStrictOrder.Enable 2>&1 > /dev/null)
 
@@ -163,6 +167,15 @@ else
             # This is to handle switching between ipv4 and ipv6
             systemctl stop named.service
             systemctl restart dnsmasq.service
+            dns_state=$(systemctl show -p ActiveState --value dnsmasq.service)
+            if [ "$dns_state" = "active" ]; then
+                if [ ! -f "$DNS_READY_FLAG" ]; then
+                       touch "$DNS_READY_FLAG"
+                       if [ -f /lib/rdk/logMilestone.sh ]; then
+                             sh /lib/rdk/logMilestone.sh "DNSMASQ_STARTED"
+                       fi
+                fi
+            fi
         fi
     fi
 fi

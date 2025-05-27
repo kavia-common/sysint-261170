@@ -74,6 +74,9 @@ if [ "x$BIND_ENABLED" = "xtrue" -a "x$RFC_BIND_ENABLED" = "xtrue" ]; then
 		systemctl restart named.service
 		echo "`/bin/timestamp` Bind Support is enabled, named is used for  DNS Resolutions." >> $LOG_FILE
                 t2CountNotify "SYST_INFO_DNSNamed"
+		if [ -f /lib/rdk/logMilestone.sh ]; then
+                     sh /lib/rdk/logMilestone.sh "NAMED_STARTED"
+                fi
         else
 		echo "`/bin/timestamp` Bind Support is enabled, named binary is not present, DnsMasq is used in DNS Resolutions." >> $LOG_FILE
         fi
